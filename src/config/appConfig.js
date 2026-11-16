@@ -4,7 +4,7 @@
  */
 
 // Get API base URL from environment variable (Netlify)
-// Falls back to menusmitra.xyz/v2.4 if not set
+// Testing default: menusmitra.xyz/uat/2.4.0 (endpoints are /common/... and /admin/...)
 const getApiBaseUrl = () => {
   const normalize = (url) => String(url).replace(/\/+$/, "");
 
@@ -13,8 +13,8 @@ const getApiBaseUrl = () => {
     return normalize(import.meta.env.VITE_API_BASE_URL);
   }
 
-  // Default API base
-  return normalize("https://menusmitra.xyz/v2.4");
+  // Default testing API base
+  return normalize("https://menusmitra.xyz/uat/2.4.0");
 };
 
 const PRODUCTION_CUSTOMER_APP_URL = "https://customer.2.3.menumitra.com";
@@ -62,7 +62,7 @@ const getCustomerAppUrl = () => {
 export const API_CONFIG = {
   BASE_URL: getApiBaseUrl(), // Full URL including /v2.3
   CUSTOMER_APP_URL: getCustomerAppUrl(), // Customer app base URL
-  VERSION: "2.3.0",
+  VERSION: "2.4.0",
   /** Login / verify_pin app type */
   APP_TYPE: import.meta.env.VITE_APP_TYPE || "admin",
   /**
