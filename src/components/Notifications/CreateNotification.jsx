@@ -226,7 +226,7 @@ function CreateNotification() {
 
       // Use listview_outlet (same as Outlets page) — get_list/outlets no longer returns outlet_list
       const response = await axios.post(
-        `${BASE_URL}/common/listview_outlet`,
+        `${BASE_URL}/admin/listview_outlet`,
         {
           user_id: adminData.user_id,
           app_source: "admin_app",

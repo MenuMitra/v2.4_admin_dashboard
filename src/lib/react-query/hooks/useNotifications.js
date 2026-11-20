@@ -51,7 +51,7 @@ export const useNotifications = (selectedOutlet = '') => {
       }
 
       const response = await axios.post(
-        `${BASE_URL}/common/listview_outlet`,
+        `${BASE_URL}/admin/listview_outlet`,
         {
           user_id: adminData?.user_id,
           app_source: 'admin_app',
