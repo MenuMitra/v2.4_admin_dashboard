@@ -123,24 +123,41 @@ const Notifications = () => {
       ),
     },
     {
+      field: "medium",
+      header: "Medium",
+      sortable: true,
+      render: (value) => (
+        <span className="font-medium text-gray-800 dark:text-white/90">
+          {value || "In-App Notification"}
+        </span>
+      ),
+    },
+    {
       field: "type",
       header: "Type",
       sortable: true,
-      render: (value) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs font-medium ${
-            value === "Success"
-              ? "bg-success-100 text-success-700"
-              : value === "Info"
-              ? "bg-info-100 text-info-700"
-              : value === "Warning"
-              ? "bg-warning-100 text-warning-700"
-              : "bg-error-100 text-error-700"
-          }`}
-        >
-          {value}
-        </span>
-      ),
+      render: (value, row) => {
+        if (row.channel === "sms") {
+          return <span className="text-gray-400">—</span>;
+        }
+
+        const tone =
+          value === "Success"
+            ? "bg-success-100 text-success-700"
+            : value === "Info"
+            ? "bg-info-100 text-info-700"
+            : value === "Warning" || value === "Expiry"
+            ? "bg-warning-100 text-warning-700"
+            : value === "Offer"
+            ? "bg-brand-100 text-brand-700"
+            : "bg-error-100 text-error-700";
+
+        return (
+          <span className={`px-2 py-1 rounded-full text-xs font-medium ${tone}`}>
+            {value}
+          </span>
+        );
+      },
     },
     {
       field: "success_count",

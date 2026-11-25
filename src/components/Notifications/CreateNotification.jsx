@@ -29,6 +29,7 @@ function CreateNotification() {
   const [users, setUsers] = useState([]);
   const [formData, setFormData] = useState({
     message: "",
+    channel: "in_app",
     type: "Info",
     outlet: "all",
     role: "all",
@@ -40,12 +41,14 @@ function CreateNotification() {
     role: false,
     user: false,
     type: false,
+    medium: false,
   });
 
   const outletDropdownRef = useRef(null);
   const roleDropdownRef = useRef(null);
   const userDropdownRef = useRef(null);
   const typeDropdownRef = useRef(null);
+  const mediumDropdownRef = useRef(null);
   const outletTriggerRef = useRef(null);
 
   const [dropdownStyle, setDropdownStyle] = useState({});
@@ -79,6 +82,12 @@ function CreateNotification() {
         !typeDropdownRef.current.contains(event.target)
       ) {
         setDropdownStates((prev) => ({ ...prev, type: false }));
+      }
+      if (
+        mediumDropdownRef.current &&
+        !mediumDropdownRef.current.contains(event.target)
+      ) {
+        setDropdownStates((prev) => ({ ...prev, medium: false }));
       }
     }
 
@@ -131,14 +140,19 @@ function CreateNotification() {
 
       const payload = {
         message: formData.message,
-        type: formData.type,
+        channel: formData.channel,
         outlet_id: formData.outlet === "all" ? "0" : formData.outlet.toString(),
         role: formData.role === "all" ? "0" : formData.role,
         user_id: formData.user === "all" ? "0" : formData.user.toString(),
       };
 
+      // Type sets the in-app card colour. SMS ignores it, so it is omitted.
+      if (formData.channel !== "sms") {
+        payload.type = formData.type;
+      }
+
       const response = await axios.post(
-        `${BASE_URL}/common/create_notification`,
+        `${BASE_URL}/admin/create_notification`,
         payload,
         {
           headers: {
@@ -422,10 +436,37 @@ function CreateNotification() {
     }));
   };
 
+  const mediumOptions = [
+    {
+      id: "sms",
+      name: "SMS",
+      description: "Send only the written message by SMS",
+    },
+    {
+      id: "in_app",
+      name: "In-App Notification",
+      description: "Send only to Mobile App and POS",
+    },
+    {
+      id: "both",
+      name: "Both",
+      description: "Send by SMS and as an in-app notification",
+    },
+  ];
+
   const notificationTypes = [
     { id: "Info", name: "Info" },
+    { id: "Success", name: "Success" },
+    { id: "Warning", name: "Warning" },
+    { id: "Danger", name: "Danger" },
     { id: "Offer", name: "Offer" },
+    { id: "Expiry", name: "Expiry" },
   ];
+
+  const selectedMedium =
+    mediumOptions.find((option) => option.id === formData.channel) ||
+    mediumOptions[1];
+  const typeApplies = formData.channel !== "sms";
 
   return (
     <>
@@ -482,32 +523,99 @@ function CreateNotification() {
             </div>
 
             <div className="flex flex-col md:flex-row gap-3">
-              <div className="relative w-full md:w-auto" ref={typeDropdownRef}>
+              <div className="relative w-full md:w-auto" ref={mediumDropdownRef}>
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
-                  Type
+                  Medium
                 </label>
                 <div className="relative">
                   <div
-                    onClick={() => handleDropdownClick("type")}
+                    onClick={() => handleDropdownClick("medium")}
                     className={`
                       w-full md:w-auto inline-flex items-center gap-2 px-4 py-2 
                       text-sm font-medium text-gray-700 transition rounded-3xl 
-                      border border-gray-300 bg-white hover:bg-gray-50 shadow-sm
+                      border bg-white hover:bg-gray-50 shadow-sm
                       ${
-                        dropdownStates.type
+                        dropdownStates.medium
                           ? "border-error-500"
                           : "border-gray-300"
                       }
                     `}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-gray-900">
-                        {formData.type || "Select Type"}
+                      <div className="text-gray-900">{selectedMedium.name}</div>
+                    </div>
+                  </div>
+
+                  {dropdownStates.medium && (
+                    <div className="absolute mt-1 bg-white border rounded-lg shadow-xl w-[320px] z-[1000] max-h-[350px] overflow-y-auto">
+                      {mediumOptions.map((option) => (
+                        <div
+                          key={option.id}
+                          className={`
+                            p-3 cursor-pointer hover:bg-gray-50
+                            ${
+                              formData.channel === option.id
+                                ? "bg-brand-50 border-l-4 border-brand-500"
+                                : "border-l-4 border-transparent"
+                            }
+                          `}
+                          onClick={() => {
+                            setFormData((prev) => ({
+                              ...prev,
+                              channel: option.id,
+                            }));
+                            setDropdownStates((prev) => ({
+                              ...prev,
+                              medium: false,
+                              type: option.id === "sms" ? false : prev.type,
+                            }));
+                          }}
+                        >
+                          <div className="font-medium text-gray-900">
+                            {option.name}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {option.description}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="relative w-full md:w-auto" ref={typeDropdownRef}>
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                  Type
+                </label>
+                <div className="relative">
+                  <div
+                    onClick={() => typeApplies && handleDropdownClick("type")}
+                    className={`
+                      w-full md:w-auto inline-flex items-center gap-2 px-4 py-2 
+                      text-sm font-medium transition rounded-3xl 
+                      border shadow-sm
+                      ${
+                        typeApplies
+                          ? "text-gray-700 bg-white hover:bg-gray-50 cursor-pointer"
+                          : "text-gray-400 bg-gray-100 cursor-not-allowed"
+                      }
+                      ${
+                        dropdownStates.type && typeApplies
+                          ? "border-error-500"
+                          : "border-gray-300"
+                      }
+                    `}
+                    aria-disabled={!typeApplies}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className={typeApplies ? "text-gray-900" : "text-gray-400"}>
+                        {typeApplies ? formData.type || "Select Type" : "Not applicable"}
                       </div>
                     </div>
                   </div>
 
-                  {dropdownStates.type && (
+                  {dropdownStates.type && typeApplies && (
                     <div
                       className="absolute mt-1 bg-white border rounded-lg shadow-xl w-[300px] z-[1000] max-h-[350px] overflow-y-auto"
                     >
@@ -891,6 +999,15 @@ function CreateNotification() {
                 </div>
               </div>
             </div>
+
+            <p className="text-xs text-gray-500">
+              {formData.channel === "sms" &&
+                "SMS sends only the written message. Type is not used."}
+              {formData.channel === "in_app" &&
+                "In-app notification goes to Mobile App and POS. The card color follows Type."}
+              {formData.channel === "both" &&
+                "Sends the message by SMS and as an in-app notification. Type color applies only to the in-app card."}
+            </p>
           </form>
         </div>
       </div>
@@ -922,7 +1039,12 @@ function CreateNotification() {
         ]}
       >
         <div className="text-base font-medium text-gray-700 py-2">
-          Would you like to send a confirmation notification?
+          {formData.channel === "sms" &&
+            "Send this message by SMS?"}
+          {formData.channel === "in_app" &&
+            "Send this in-app notification to Mobile App and POS?"}
+          {formData.channel === "both" &&
+            "Send this message by SMS and as an in-app notification?"}
         </div>
       </Modal>
     </>

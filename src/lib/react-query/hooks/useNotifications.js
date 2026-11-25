@@ -9,6 +9,32 @@ import { toastController } from '../../../utils/toastController';
 
 const { BASE_URL } = API_CONFIG;
 
+function normalizeChannel(value) {
+  const raw = String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+
+  if (raw === 'sms') return 'sms';
+  if (raw === 'both') return 'both';
+  if (
+    raw === 'in_app' ||
+    raw === 'in_app_notification' ||
+    raw === 'inapp' ||
+    raw === ''
+  ) {
+    return 'in_app';
+  }
+
+  return 'in_app';
+}
+
+export function channelLabel(channel) {
+  if (channel === 'sms') return 'SMS';
+  if (channel === 'both') return 'Both';
+  return 'In-App Notification';
+}
+
 function resolveOutletDisplayName(notification, outletById) {
   const outletId = String(notification.original_outlet_id ?? notification.outlet_id ?? '');
 
@@ -165,10 +191,17 @@ export const useNotifications = (selectedOutlet = '') => {
         throw new Error('Failed to fetch notifications');
       }
 
-      return response.data.map((notification) => ({
+      return response.data.map((notification) => {
+        const channel = normalizeChannel(notification.channel);
+
+        return {
         id: notification.notification_id,
         title: notification.message,
         type: notification.type,
+        channel,
+        medium: channelLabel(channel),
+        sms_sent_count: notification.sms_sent_count ?? null,
+        sms_failed_count: notification.sms_failed_count ?? null,
         outlet_name: notification.outlet_name,
         role:
           notification.role === 'all'
@@ -185,7 +218,8 @@ export const useNotifications = (selectedOutlet = '') => {
         original_outlet_id: String(notification.outlet_id),
         original_role: notification.role,
         original_user_id: notification.user_id,
-      }));
+      };
+      });
     },
     onError: (error) => {
       toastController.error(error.message || 'Failed to fetch notifications');
