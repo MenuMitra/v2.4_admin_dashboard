@@ -75,6 +75,7 @@ const MenuBackupModal = ({
   const [confirmRestoreFilename, setConfirmRestoreFilename] = useState(null);
   const [logsPage, setLogsPage] = useState(1);
   const [selectedLogDetail, setSelectedLogDetail] = useState(null);
+  const [showRawJson, setShowRawJson] = useState(false);
   const [loadingLogId, setLoadingLogId] = useState(null);
 
   const backupsQueryKey = ["outletMenuBackups", outletId];
@@ -84,6 +85,7 @@ const MenuBackupModal = ({
     setSelectedFile(null);
     setConfirmRestoreFilename(null);
     setSelectedLogDetail(null);
+    setShowRawJson(false);
     setActiveTab("backups");
     onClose();
   };
@@ -274,6 +276,7 @@ const MenuBackupModal = ({
           toastController.error("No snapshot available for this log");
         }
       } else {
+        setShowRawJson(false);
         setSelectedLogDetail(detail);
       }
     } catch (error) {
@@ -293,6 +296,13 @@ const MenuBackupModal = ({
     exportMutation.isPending ||
     restoreStoredMutation.isPending ||
     restoreUploadMutation.isPending;
+
+  const snapshotMenus = Array.isArray(selectedLogDetail?.snapshot?.menus)
+    ? selectedLogDetail.snapshot.menus
+    : [];
+  const snapshotCategories = Array.isArray(selectedLogDetail?.snapshot?.categories)
+    ? selectedLogDetail.snapshot.categories
+    : [];
 
   const modalActionButtons =
     activeTab === "upload" ? (
@@ -341,7 +351,14 @@ const MenuBackupModal = ({
       size="large"
       actionButtons={modalActionButtons}
     >
-      <div className="text-left w-full min-w-[300px] sm:min-w-[600px] max-h-[65vh] overflow-y-auto pr-1">
+      <div
+        className="text-left w-full pr-1"
+        style={{
+          width: "min(720px, calc(100vw - 5rem))",
+          maxHeight: "65vh",
+          overflowY: "auto",
+        }}
+      >
         {/* Tabs */}
         <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-3 mb-4">
           {TABS.map((tab) => {
@@ -354,6 +371,7 @@ const MenuBackupModal = ({
                   setActiveTab(tab.id);
                   setConfirmRestoreFilename(null);
                   setSelectedLogDetail(null);
+                  setShowRawJson(false);
                 }}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition ${
                   isActive
@@ -405,7 +423,7 @@ const MenuBackupModal = ({
                   Loading backups...
                 </div>
               ) : isBackupsError ? (
-                <div className="rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-700">
+                <div className="rounded-lg border border-error-300 bg-error-50 p-3 text-sm text-error-700">
                   {extractErrorMessage(backupsError, "Failed to load backups")}
                 </div>
               ) : backups.length === 0 ? (
@@ -433,7 +451,7 @@ const MenuBackupModal = ({
 
                         return (
                           <tr key={backup.filename} className="hover:bg-gray-50">
-                            <td className="px-3 py-2.5 font-medium text-gray-800 break-all">
+                            <td className="px-3 py-2.5 font-medium text-gray-800" style={{ wordBreak: "break-word" }}>
                               <div>{backup.filename}</div>
                               <div className="text-xs text-gray-400">
                                 {formatFileSize(backup.size_bytes)}
@@ -473,7 +491,7 @@ const MenuBackupModal = ({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmRestoreFilename(backup.filename)}
-                                  className="inline-flex items-center gap-1.5 rounded-full border border-brand-500 px-3 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 transition"
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-brand-500 px-3 py-1 text-xs font-medium text-brand-500 hover:bg-brand-50 transition"
                                 >
                                   <FontAwesomeIcon icon={faRotateLeft} className="w-3 h-3" />
                                   Restore
@@ -527,12 +545,19 @@ const MenuBackupModal = ({
         {activeTab === "logs" && (
           <div className="space-y-4">
             {selectedLogDetail && (
-              <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-brand-100 bg-brand-50 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm font-semibold text-gray-800">
                     Log #{selectedLogDetail.log_id} Snapshot ({selectedLogDetail.menu_count} menus, {selectedLogDetail.category_count} categories)
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowRawJson((prev) => !prev)}
+                      className="rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
+                    >
+                      {showRawJson ? "Show Table" : "Raw JSON"}
+                    </button>
                     {selectedLogDetail.snapshot && (
                       <button
                         type="button"
@@ -550,16 +575,93 @@ const MenuBackupModal = ({
                     )}
                     <button
                       type="button"
-                      onClick={() => setSelectedLogDetail(null)}
-                      className="rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-white"
+                      onClick={() => {
+                        setSelectedLogDetail(null);
+                        setShowRawJson(false);
+                      }}
+                      className="rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
                     >
                       Close Preview
                     </button>
                   </div>
                 </div>
-                <pre className="max-h-48 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100">
-                  {JSON.stringify(selectedLogDetail.snapshot, null, 2)}
-                </pre>
+
+                {showRawJson ? (
+                  <pre
+                    className="rounded-lg p-3 text-xs font-mono"
+                    style={{
+                      maxHeight: "220px",
+                      overflow: "auto",
+                      backgroundColor: "#111827",
+                      color: "#f9fafb",
+                      margin: 0,
+                      whiteSpace: "pre-wrap",
+                      wordBreak: "break-word",
+                    }}
+                  >
+                    {JSON.stringify(selectedLogDetail.snapshot, null, 2)}
+                  </pre>
+                ) : (
+                  <div className="space-y-3">
+                    {snapshotCategories.length > 0 && (
+                      <div>
+                        <div className="text-xs font-semibold text-gray-600 mb-1">
+                          Categories ({snapshotCategories.length})
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {snapshotCategories.map((cat, idx) => (
+                            <span
+                              key={cat.menu_cat_id ?? idx}
+                              className="inline-flex items-center rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs text-gray-700"
+                            >
+                              {cat.category_name || cat.name || `Category #${cat.menu_cat_id}`}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {snapshotMenus.length > 0 ? (
+                      <div
+                        className="rounded-lg border border-gray-200 bg-white"
+                        style={{ maxHeight: "220px", overflowY: "auto", overflowX: "auto" }}
+                      >
+                        <table className="min-w-full divide-y divide-gray-200 text-xs">
+                          <thead className="bg-gray-50 text-gray-600">
+                            <tr>
+                              <th className="px-3 py-2 text-left font-medium">Code</th>
+                              <th className="px-3 py-2 text-left font-medium">Name</th>
+                              <th className="px-3 py-2 text-left font-medium">Food Type</th>
+                              <th className="px-3 py-2 text-right font-medium">Default Price</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-200 bg-white">
+                            {snapshotMenus.map((menu, idx) => (
+                              <tr key={menu.menu_id ?? idx}>
+                                <td className="px-3 py-1.5 text-gray-500 whitespace-nowrap">
+                                  {menu.menu_code || "-"}
+                                </td>
+                                <td className="px-3 py-1.5 font-medium text-gray-800">
+                                  {menu.name || "-"}
+                                </td>
+                                <td className="px-3 py-1.5 text-gray-600 whitespace-nowrap">
+                                  {menu.food_type || "-"}
+                                </td>
+                                <td className="px-3 py-1.5 text-right text-gray-700 whitespace-nowrap">
+                                  {menu.default_price ?? menu.price ?? "-"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="text-xs text-gray-500">
+                        No menus included in this snapshot.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -569,7 +671,7 @@ const MenuBackupModal = ({
                 Loading deletion logs...
               </div>
             ) : isLogsError ? (
-              <div className="rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-700">
+              <div className="rounded-lg border border-error-300 bg-error-50 p-3 text-sm text-error-700">
                 {extractErrorMessage(logsError, "Failed to load deletion logs")}
               </div>
             ) : logs.length === 0 ? (
@@ -629,7 +731,7 @@ const MenuBackupModal = ({
                                   type="button"
                                   disabled={isFetching}
                                   onClick={() => handleFetchLogDetail(log.log_id, true)}
-                                  className="inline-flex items-center gap-1 rounded-full border border-brand-500 px-2.5 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-full border border-brand-500 px-2.5 py-1 text-xs font-medium text-brand-500 hover:bg-brand-50 disabled:opacity-50"
                                   title="Download snapshot JSON"
                                 >
                                   <FontAwesomeIcon icon={faFileCode} className="w-3 h-3" />
