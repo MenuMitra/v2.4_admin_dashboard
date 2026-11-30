@@ -5,7 +5,7 @@ import { API_CONFIG } from "../../config/appConfig";
 const TestEnvironmentBanner = () => {
   const isUsingProductionApi = () =>
     typeof API_CONFIG?.BASE_URL === "string" &&
-    API_CONFIG.BASE_URL.includes("menu4.xyz");
+    API_CONFIG.BASE_URL.includes("172.105.63.43/production");
 
   const isUsingTestingApi = () =>
     typeof API_CONFIG?.BASE_URL === "string" &&

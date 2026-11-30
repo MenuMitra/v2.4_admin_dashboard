@@ -4,7 +4,7 @@
  */
 
 // Get API base URL from environment variable (Netlify)
-// Testing default: menusmitra.xyz/uat/2.4.0 (endpoints are /common/... and /admin/...)
+// Production default: https://172.105.63.43/production/2.4.0 (endpoints are /common/... and /admin/...)
 const getApiBaseUrl = () => {
   const normalize = (url) => String(url).replace(/\/+$/, "");
 
@@ -13,8 +13,8 @@ const getApiBaseUrl = () => {
     return normalize(import.meta.env.VITE_API_BASE_URL);
   }
 
-  // Default testing API base
-  return normalize("https://menusmitra.xyz/uat/2.4.0");
+  // Default production API base
+  return normalize("https://172.105.63.43/production/2.4.0/");
 };
 
 const PRODUCTION_CUSTOMER_APP_URL = "https://customer.2.3.menumitra.com";
@@ -23,7 +23,10 @@ const TESTING_CUSTOMER_APP_URL =
 
 const isProductionEnvironment = () => {
   const apiBaseUrl = getApiBaseUrl();
-  if (typeof apiBaseUrl === "string" && apiBaseUrl.includes("menu4.xyz")) {
+  if (
+    typeof apiBaseUrl === "string" &&
+    apiBaseUrl.includes("172.105.63.43/production")
+  ) {
     return true;
   }
 

@@ -27,7 +27,7 @@ This repo is already configured as a Vite SPA (`netlify.toml`).
 
    | Variable | Example |
    | --- | --- |
-   | `VITE_API_BASE_URL` | `https://menusmitra.xyz/v2.4` |
+   | `VITE_API_BASE_URL` | `https://172.105.63.43/production/2.4.0` |
    | `VITE_CUSTOMER_APP_URL` | `https://test-menumitra-customer-v2.netlify.app` |
 
    Vite bakes these into the client bundle at **build** time, so change a variable and then trigger a new deploy.

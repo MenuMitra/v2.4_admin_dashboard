@@ -117,7 +117,7 @@ const Sidebar = ({ sidebarToggle = false }) => {
   const { getToken, logout } = useAuth();
   const { adminData, clearAdmin } = useAdmin();
   const { BASE_URL } = API_CONFIG;
-  const isProduction = BASE_URL === "http://menu4.xyz";
+  const isProduction = BASE_URL.includes("172.105.63.43/production");
 
   const MenuGroup = ({ title, items }) => (
     <div>
