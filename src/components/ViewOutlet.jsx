@@ -33,6 +33,7 @@ import { toastController } from "../utils/toastController";
 import { fetchOutletDetails } from "../utils/fetchOutletDetails";
 import AuditInfo from "./common/AuditInfo";
 import OutletAppUsage from "./Outlets/OutletAppUsage";
+import MenuBackupModal from "./Outlets/Menu/MenuBackupModal";
 
 function toTitleCase(str) {
   return str
@@ -327,6 +328,7 @@ function ViewOutlet() {
   // Local state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
+  const [showMenuBackupModal, setShowMenuBackupModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -733,13 +735,22 @@ function ViewOutlet() {
                 <h2 className="text-lg font-semibold text-gray-800">
                   Menu Management
                 </h2>
-                <button
-                  onClick={() => setShowBulkUploadModal(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font- transition rounded-full border-brand-500 border-2 text-dark shadow-theme-xs"
-                >
-                  <FontAwesomeIcon icon={faUpload} className="w-4 h-4" />
-                  <span>Bulk Upload</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <button
+                    onClick={() => setShowMenuBackupModal(true)}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium transition rounded-full border-gray-300 border text-gray-700 hover:bg-gray-50 shadow-theme-xs"
+                  >
+                    <FontAwesomeIcon icon={faDownload} className="w-4 h-4" />
+                    <span>Menu Backup</span>
+                  </button>
+                  <button
+                    onClick={() => setShowBulkUploadModal(true)}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font- transition rounded-full border-brand-500 border-2 text-dark shadow-theme-xs"
+                  >
+                    <FontAwesomeIcon icon={faUpload} className="w-4 h-4" />
+                    <span>Bulk Upload</span>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -1766,6 +1777,15 @@ function ViewOutlet() {
           </div>
         </div>
       </Modal>
+
+      <MenuBackupModal
+        isOpen={showMenuBackupModal}
+        onClose={() => setShowMenuBackupModal(false)}
+        outletId={outletId}
+        outletName={outletData?.name}
+        userId={queryUserId || adminData?.user_id}
+        getToken={getToken}
+      />
     </>
   );
 }

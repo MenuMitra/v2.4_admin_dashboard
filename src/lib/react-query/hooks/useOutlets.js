@@ -122,7 +122,7 @@ export const useOutlets = () => {
   const bulkActionMutation = useMutation({
     mutationFn: async ({ action, outletIds }) => {
       const response = await axios.post(
-        `${BASE_URL}/common/bulk_outlet_action`,
+        `${BASE_URL}/admin/bulk_outlet_action`,
         {
           user_id: adminData.user_id,
           action: action,
