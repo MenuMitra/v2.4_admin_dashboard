@@ -21,6 +21,7 @@ import {
   faPlus,
 } from "@fortawesome/free-solid-svg-icons";
 import { toastController } from "../../../../utils/toastController";
+import { fetchOutletDetails } from "../../../../utils/fetchOutletDetails";
 
 // Roles will be fetched from get_list/staff_role
 
@@ -102,21 +103,14 @@ function CreateStaff() {
         // First fetch outlet details to get assigned feature IDs and outlet name
         let featureIds = [];
         try {
-          const outletRes = await axios.post(
-            `${BASE_URL}/common/view_outlet`,
-            {
-              outlet_id: Number(outletId),
-              user_id: adminData?.user_id,
-              app_source: "admin_app",
-            },
-            {
-              headers: {
-                Authorization: token,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-          const oData = outletRes.data?.data;
+          const outletBody = await fetchOutletDetails({
+            token,
+            outletId: Number(outletId),
+            userId: adminData?.user_id,
+            appSource: "admin_app",
+            baseUrl: BASE_URL,
+          });
+          const oData = outletBody?.data;
           if (oData?.name) {
             setOutletName(oData.name);
           }

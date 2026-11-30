@@ -7,6 +7,7 @@ import { useAuth } from "../../../../hooks/useAuth";
 import { useAdmin } from "../../../../hooks/useAdmin";
 import { API_CONFIG } from "../../../../config/appConfig";
 import { toastController } from "../../../../utils/toastController";
+import { fetchOutletDetails } from "../../../../utils/fetchOutletDetails";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronLeft as faBack,
@@ -70,17 +71,14 @@ function StaffDetails() {
     const fetchOutletName = async () => {
       if (!outletId || !adminData?.user_id) return;
       try {
-        const token = getToken();
-        const res = await axios.post(
-          `${BASE_URL}/common/view_outlet`,
-          {
-            outlet_id: Number(outletId),
-            user_id: adminData.user_id,
-            app_source: "admin_app",
-          },
-          { headers: { Authorization: token } }
-        );
-        const o = res.data?.data;
+        const body = await fetchOutletDetails({
+          token: getToken(),
+          outletId: Number(outletId),
+          userId: adminData.user_id,
+          appSource: "admin_app",
+          baseUrl: BASE_URL,
+        });
+        const o = body?.data;
         if (!cancelled && o) {
           setOutletName(o.name || o.outlet_name || "");
         }

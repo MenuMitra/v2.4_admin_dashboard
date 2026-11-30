@@ -8,6 +8,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useAdmin } from "../hooks/useAdmin";
 import { API_CONFIG } from "../config/appConfig";
 import { toastController } from "../utils/toastController";
+import { fetchOutletDetails } from "../utils/fetchOutletDetails";
 import { queryKeys } from "../lib/react-query/queryKeys";
 import Breadcrumb from "./Breadcrumb";
 import SaveButton from "./common/SaveButton";
@@ -61,21 +62,13 @@ function OutletConfiguration() {
   const { data: outletResponse, isLoading: isLoadingOutlet } = useQuery({
     queryKey: queryKeys.outlets.detail(outletId),
     queryFn: async () => {
-      const response = await axios.post(
-        `${BASE_URL}/common/view_outlet`,
-        {
-          outlet_id: outletId,
-          user_id: adminData?.user_id,
-          app_source: "admin_app",
-        },
-        {
-          headers: {
-            Authorization: getToken(),
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      return response.data;
+      return fetchOutletDetails({
+        token: getToken(),
+        outletId,
+        userId: adminData?.user_id,
+        appSource: "admin_app",
+        baseUrl: BASE_URL,
+      });
     },
     enabled: Boolean(outletId) && Boolean(adminData?.user_id),
   });

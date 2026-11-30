@@ -20,6 +20,7 @@ import {
   labelStyles,
 } from "../../../forms/FormElements";
 import { toastController } from "../../../../utils/toastController";
+import { fetchOutletDetails } from "../../../../utils/fetchOutletDetails";
 
 // Roles will be fetched from get_list/staff_role
 
@@ -91,22 +92,14 @@ function EditStaff() {
 
         // Also fetch outlet name for breadcrumb
         try {
-          const token2 = getToken();
-          const outletRes = await axios.post(
-            `${BASE_URL}/common/view_outlet`,
-            {
-              outlet_id: Number(outletId),
-              user_id: adminData?.user_id,
-              app_source: "admin_app",
-            },
-            {
-              headers: {
-                Authorization: token2,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-          const oData = outletRes.data?.data;
+          const outletBody = await fetchOutletDetails({
+            token: getToken(),
+            outletId: Number(outletId),
+            userId: adminData?.user_id,
+            appSource: "admin_app",
+            baseUrl: BASE_URL,
+          });
+          const oData = outletBody?.data;
           if (oData?.name) setOutletName(oData.name);
         } catch (e) {}
       } finally {
@@ -126,21 +119,14 @@ function EditStaff() {
         // First fetch outlet details to get assigned feature IDs
         let featureIds = [];
         try {
-          const outletRes = await axios.post(
-            `${BASE_URL}/common/view_outlet`,
-            {
-              outlet_id: Number(outletId),
-              user_id: adminData?.user_id,
-              app_source: "admin_app",
-            },
-            {
-              headers: {
-                Authorization: token,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-          const oData = outletRes.data?.data;
+          const outletBody = await fetchOutletDetails({
+            token,
+            outletId: Number(outletId),
+            userId: adminData?.user_id,
+            appSource: "admin_app",
+            baseUrl: BASE_URL,
+          });
+          const oData = outletBody?.data;
           if (oData?.modules) {
             featureIds = oData.modules.flatMap((m) =>
               (m.features || []).map((f) => f.feature_id)

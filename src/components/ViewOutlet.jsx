@@ -30,6 +30,7 @@ import Modal from "./common/Modal";
 import StatusToggleButton from "./common/StatusToggleButton";
 import { API_CONFIG } from "../config/appConfig";
 import { toastController } from "../utils/toastController";
+import { fetchOutletDetails } from "../utils/fetchOutletDetails";
 import AuditInfo from "./common/AuditInfo";
 import OutletAppUsage from "./Outlets/OutletAppUsage";
 
@@ -340,21 +341,13 @@ function ViewOutlet() {
     queryFn: async () => {
       const requestUserId = queryUserId || adminData?.user_id;
       const requestAppSource = queryAppSource || "admin_app";
-      const response = await axios.post(
-        `${BASE_URL}/common/view_outlet`,
-        {
-          outlet_id: outletId,
-          user_id: requestUserId,
-          app_source: requestAppSource,
-        },
-        {
-          headers: {
-            Authorization: getToken(),
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      return response.data;
+      return fetchOutletDetails({
+        token: getToken(),
+        outletId,
+        userId: requestUserId,
+        appSource: requestAppSource,
+        baseUrl: BASE_URL,
+      });
     },
     enabled:
       Boolean(outletId) &&
@@ -629,7 +622,9 @@ function ViewOutlet() {
   if (error) {
     return (
       <div className="text-error-500 text-center p-4">
-        {error.response?.data?.message || "Failed to load outlet details"}
+        {error.response?.data?.error?.message ||
+          error.response?.data?.message ||
+          "Failed to load outlet details"}
       </div>
     );
   }

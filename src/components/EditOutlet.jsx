@@ -26,6 +26,7 @@ import { API_CONFIG } from "../config/appConfig";
 import { YES_NO_OPTIONS } from "../utils/validationPatterns";
 import { isMobileValid } from "../utils/validations";
 import { toastController } from "../utils/toastController";
+import { fetchOutletDetails } from "../utils/fetchOutletDetails";
 import CustomSelectInput from "./common/CustomSelectInput";
 import CustomDropdown from "./common/CustomDropdown";
 import SaveButton from "./common/SaveButton";
@@ -350,23 +351,16 @@ function EditOutlet() {
         throw new Error("No authentication token available");
       }
 
-      const response = await axios.post(
-        `${BASE_URL}/common/view_outlet`,
-        {
-          outlet_id: outletId,
-          user_id: adminData?.user_id,
-          app_source: "admin_app",
-        },
-        {
-          headers: {
-            Authorization: token,
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const responseData = await fetchOutletDetails({
+        token,
+        outletId,
+        userId: adminData?.user_id,
+        appSource: "admin_app",
+        baseUrl: BASE_URL,
+      });
 
-      if (response.data.detail === "Successfully retrieved outlet details") {
-        const data = response.data.data;
+      if (responseData?.data) {
+        const data = responseData.data;
 
         // Debug logging to understand the data structure
         console.log("Edit Outlet - API Response:", {
@@ -378,7 +372,7 @@ function EditOutlet() {
         // The API may return subscription info either in `data.subscription_details`,
         // `data.subscription`, or at the top-level `response.data.subscription` (created during outlet creation).
         const respSubscription =
-          response.data.subscription ||
+          responseData.subscription ||
           data.subscription ||
           data.subscription_details ||
           null;
