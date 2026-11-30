@@ -48,6 +48,7 @@ function OutletConfiguration() {
     reset_bill_number: null,
     reset_kot_number: null,
     is_open: null,
+    enable_waiting_list: null,
   });
 
   // Time state for dropdowns
@@ -136,6 +137,12 @@ function OutletConfiguration() {
         reset_bill_number: configData.reset_bill_number ?? null,
         reset_kot_number: configData.reset_kot_number ?? null,
         is_open: configData.is_open === true ? 1 : configData.is_open === false ? 0 : null,
+        enable_waiting_list:
+          configData.enable_waiting_list === true || configData.enable_waiting_list === 1
+            ? 1
+            : configData.enable_waiting_list === false || configData.enable_waiting_list === 0
+              ? 0
+              : null,
       });
 
       // Parse opening time
@@ -266,6 +273,9 @@ function OutletConfiguration() {
       }
       if (configFormData.reset_kot_number !== null) {
         payload.reset_kot_number = String(configFormData.reset_kot_number);
+      }
+      if (configFormData.enable_waiting_list !== null) {
+        payload.enable_waiting_list = configFormData.enable_waiting_list === 1;
       }
 
       console.log("Outlet Configuration payload:", payload);
@@ -709,6 +719,34 @@ function OutletConfiguration() {
                       { value: "1", label: "Yes" },
                     ]}
                     placeholder="Yes"
+                  />
+                </div>
+
+                {/* Enable Waiting List */}
+                <div className="w-full">
+                  <label className="block mb-1 text-xs font-medium text-gray-700 sm:text-sm">
+                    Enable Waiting List
+                  </label>
+                  <CustomDropdown
+                    name="enable_waiting_list"
+                    className="w-full h-10"
+                    value={
+                      configFormData.enable_waiting_list !== null &&
+                        configFormData.enable_waiting_list !== undefined
+                        ? String(configFormData.enable_waiting_list)
+                        : "0"
+                    }
+                    onChange={(e) =>
+                      handleConfigFormChange(
+                        "enable_waiting_list",
+                        e.target.value !== "" ? Number(e.target.value) : null
+                      )
+                    }
+                    options={[
+                      { value: "0", label: "No" },
+                      { value: "1", label: "Yes" },
+                    ]}
+                    placeholder="No"
                   />
                 </div>
 

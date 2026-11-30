@@ -92,7 +92,7 @@ export const useOutlets = () => {
   const deleteMutation = useMutation({
     mutationFn: async (outletId) => {
       const response = await axios.delete(
-        `${BASE_URL}/common/delete_outlet`,
+        `${BASE_URL}/admin/delete_outlet`,
         {
           headers: {
             Authorization: getToken(),

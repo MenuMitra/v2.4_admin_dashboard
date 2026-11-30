@@ -375,7 +375,7 @@ function ViewOutlet() {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      return axios.delete(`${BASE_URL}/common/delete_outlet`, {
+      return axios.delete(`${BASE_URL}/admin/delete_outlet`, {
         headers: {
           Authorization: getToken(),
           "Content-Type": "application/json",
