@@ -23,10 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment Variables
-.env
-.env.*
-!.env.example
+# Environment Variables (tracked since no secrets are stored; *.local remains ignored above)
 
 # Next.js
 .next 
