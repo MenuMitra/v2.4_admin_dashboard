@@ -20,6 +20,8 @@ import Breadcrumb from "../Breadcrumb";
 import SaveButton from "../common/SaveButton";
 import CustomSelect from "../common/CustomSelect";
 import { API_CONFIG } from "../../config/appConfig";
+import { getApiErrorMessage } from "../../utils/apiError";
+import { toastController } from "../../utils/toastController";
 import { validationPatterns } from "../../utils/validationPatterns";
 
 function EditCompany() {
@@ -551,8 +553,9 @@ function EditCompany() {
         navigate("/companies");
       }
     } catch (err) {
-      setError(err.response?.data?.detail || "Failed to update company");
-      console.error("Error updating company:", err);
+      toastController.error(
+        getApiErrorMessage(err, "Failed to update company")
+      );
     } finally {
       setIsLoading(false);
     }

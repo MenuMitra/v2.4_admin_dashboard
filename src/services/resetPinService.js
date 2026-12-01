@@ -1,5 +1,6 @@
 import axios from "axios";
 import { API_CONFIG } from "../config/appConfig";
+import { getApiErrorMessage } from "../utils/apiError";
 import { buildDevicePayload } from "../utils/deviceInfo";
 
 const { BASE_URL, RESET_APP_TYPE, OUTLET_ID } = API_CONFIG;
@@ -14,8 +15,7 @@ const RESET_USER_PIN_PATH = (
 
 export function normalizeResetError(error) {
   const status = error.response?.status;
-  const data = error.response?.data;
-  const detail = data?.message || data?.detail;
+  const detail = getApiErrorMessage(error, "");
 
   if (status === 404) {
     return (
@@ -32,7 +32,7 @@ export function normalizeResetError(error) {
   if (error.code === "ECONNABORTED" || !error.response) {
     return "Network error. Check your connection and try again.";
   }
-  return detail || error.message || "Something went wrong. Please try again.";
+  return detail || "Something went wrong. Please try again.";
 }
 
 function buildDeviceFields() {

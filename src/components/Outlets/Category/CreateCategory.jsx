@@ -12,6 +12,7 @@ import {
   faChevronLeft as faBack,
 } from "@fortawesome/free-solid-svg-icons";
 import Breadcrumb from "../../Breadcrumb";
+import { getApiErrorMessage } from "../../../utils/apiError";
 import { toastController } from "../../../utils/toastController";
 import SaveButton from "../../common/SaveButton";
 
@@ -59,9 +60,7 @@ function CreateCategory() {
       setTimeout(() => navigate(-1), 1200);
     } catch (err) {
       toastController.error(
-        err.response?.data?.message ||
-          err.response?.data?.detail ||
-          "Failed to create category"
+        getApiErrorMessage(err, "Failed to create category")
       );
     } finally {
       setLoading(false);
