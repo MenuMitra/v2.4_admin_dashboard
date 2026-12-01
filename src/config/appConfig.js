@@ -4,8 +4,9 @@
  */
 
 // Get API base URL from environment variable (.env.development / .env.production / Netlify)
-// Development default: https://menusmitra.xyz/uat/2.4.0
-// Production default: https://172.105.63.43/production/2.4.0
+// This production branch always uses https://172.105.63.43/production/2.4.0
+const PRODUCTION_API_BASE_URL = "https://172.105.63.43/production/2.4.0";
+
 const getApiBaseUrl = () => {
   const normalize = (url) => String(url).replace(/\/+$/, "");
 
@@ -14,12 +15,7 @@ const getApiBaseUrl = () => {
     return normalize(import.meta.env.VITE_API_BASE_URL);
   }
 
-  // Fallback based on Vite mode if VITE_API_BASE_URL is unset
-  if (import.meta.env.MODE === "development") {
-    return normalize("https://menusmitra.xyz/uat/2.4.0");
-  }
-
-  return normalize("https://172.105.63.43/production/2.4.0");
+  return normalize(PRODUCTION_API_BASE_URL);
 };
 
 const PRODUCTION_CUSTOMER_APP_URL = "https://customer.2.3.menumitra.com";
