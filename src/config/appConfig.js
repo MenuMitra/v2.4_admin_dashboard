@@ -82,13 +82,13 @@ export const API_CONFIG = {
     ? parseInt(import.meta.env.VITE_OUTLET_ID, 10)
     : 4,
   /** OTP send endpoint (relative to BASE_URL) */
-  OTP_SEND_PATH: import.meta.env.VITE_OTP_SEND_PATH || "admin/login",
+  OTP_SEND_PATH: import.meta.env.VITE_OTP_SEND_PATH || "common/login",
   /** OTP verify endpoint (legacy) */
   OTP_VERIFY_PATH:
     import.meta.env.VITE_OTP_VERIFY_PATH || "admin/admin_verify_otp",
   /** PIN verify — POST /common/verify_pin */
   PIN_VERIFY_PATH:
-    import.meta.env.VITE_PIN_VERIFY_PATH || "admin/verify_pin",
+    import.meta.env.VITE_PIN_VERIFY_PATH || "common/verify_pin",
   /** Final reset step — POST /common/reset_user_pin */
   RESET_USER_PIN_PATH:
     import.meta.env.VITE_RESET_USER_PIN_PATH || "admin/reset_user_pin",

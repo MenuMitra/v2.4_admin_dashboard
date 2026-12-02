@@ -538,7 +538,7 @@ function EditOutlet() {
       }
 
       const response = await axios.get(
-        `${BASE_URL}/common/get_list/outlet_type`,
+        `${BASE_URL}/admin/get_list/outlet_type`,
         {
           headers: {
             Authorization: token,
