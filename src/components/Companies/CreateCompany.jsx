@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import axios from "axios";
 import { queryKeys } from "../../lib/react-query/queryKeys";
+import { getApiErrorMessage } from "../../utils/apiError";
 import { toastController } from "../../utils/toastController";
 import { validationPatterns } from "../../utils/validationPatterns";
 import {
@@ -790,7 +791,7 @@ function CreateCompany() {
           loading: "Creating company...",
           success: "Company created successfully!",
           error: (err) =>
-            err.response?.data?.detail || "Failed to create company",
+            getApiErrorMessage(err, "Failed to create company"),
         }
       );
 
@@ -802,11 +803,8 @@ function CreateCompany() {
       } else {
         navigate(-1);
       }
-    } catch (err) {
-      const errorMsg =
-        err.response?.data?.detail || "Failed to create company";
-      setError(errorMsg);
-      toastController.error(errorMsg);
+    } catch {
+      // The promise toast above is the only error shown.
     } finally {
       setIsLoading(false);
     }

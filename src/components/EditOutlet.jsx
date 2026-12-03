@@ -538,7 +538,7 @@ function EditOutlet() {
       }
 
       const response = await axios.get(
-        `${BASE_URL}/common/get_list/outlet_type`,
+        `${BASE_URL}/admin/get_list/outlet_type`,
         {
           headers: {
             Authorization: token,
@@ -570,7 +570,7 @@ function EditOutlet() {
       }
 
       const response = await axios.get(
-        `${BASE_URL}/common/get_list/veg_or_nonveg`,
+        `${BASE_URL}/admin/get_list/veg_or_nonveg`,
         {
           headers: {
             Authorization: token,
@@ -926,7 +926,7 @@ function EditOutlet() {
       }
 
       const response = await axios.patch(
-        `${BASE_URL}/common/update_outlet`,
+        `${BASE_URL}/admin/update_outlet`,
         apiData,
         {
           headers: {

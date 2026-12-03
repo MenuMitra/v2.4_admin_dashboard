@@ -1,5 +1,6 @@
 import axios from "axios";
 import { API_CONFIG } from "../config/appConfig";
+import { getApiErrorMessage } from "../utils/apiError";
 import { buildDevicePayload } from "../utils/deviceInfo";
 
 const {
@@ -23,11 +24,8 @@ function buildBasePayload(mobile, extra = {}) {
 }
 
 function normalizeError(error) {
-  const data = error.response?.data;
-  return (
-    data?.message ||
-    data?.detail ||
-    error.message ||
+  return getApiErrorMessage(
+    error,
     "Something went wrong. Please try again."
   );
 }

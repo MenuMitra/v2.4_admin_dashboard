@@ -10,6 +10,7 @@ import { TextInput } from '../../forms/FormElements';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft as faBack } from '@fortawesome/free-solid-svg-icons';
 import Breadcrumb from '../../Breadcrumb';
+import { getApiErrorMessage } from '../../../utils/apiError';
 import { toastController } from '../../../utils/toastController';
 import SaveButton from '../../common/SaveButton';
 
@@ -94,9 +95,7 @@ function EditCategory() {
       setTimeout(() => navigate(-1), 1200);
     } catch (err) {
       toastController.error(
-        err.response?.data?.message ||
-        err.response?.data?.detail ||
-        'Failed to update category'
+        getApiErrorMessage(err, "Failed to update category")
       );
     } finally {
       setLoading(false);

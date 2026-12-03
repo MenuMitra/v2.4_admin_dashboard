@@ -87,7 +87,7 @@ export const API_CONFIG = {
     import.meta.env.VITE_PIN_VERIFY_PATH || "common/verify_pin",
   /** Final reset step — POST /common/reset_user_pin */
   RESET_USER_PIN_PATH:
-    import.meta.env.VITE_RESET_USER_PIN_PATH || "common/reset_user_pin",
+    import.meta.env.VITE_RESET_USER_PIN_PATH || "admin/reset_user_pin",
   PIN_LENGTH: 4,
 };
 
