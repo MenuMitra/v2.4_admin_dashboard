@@ -3,7 +3,7 @@ import { API_CONFIG } from "../config/appConfig";
 import { getApiErrorMessage } from "../utils/apiError";
 import { buildDevicePayload } from "../utils/deviceInfo";
 
-const { BASE_URL, RESET_APP_TYPE, OUTLET_ID } = API_CONFIG;
+const { BASE_URL, VERSION, RESET_APP_TYPE, OUTLET_ID } = API_CONFIG;
 
 const RESET_OTP_SEND_PATH =
   import.meta.env.VITE_RESET_OTP_SEND_PATH || "common/send_reset_pin_otp";
@@ -49,6 +49,7 @@ export function buildSendResetOtpPayload(mobile) {
     mobile,
     outlet_id: OUTLET_ID ?? 4,
     app_type: RESET_APP_TYPE,
+    version: VERSION,
     ...buildDeviceFields(),
   };
 }
@@ -59,6 +60,7 @@ export function buildVerifyResetOtpPayload(mobile, otp) {
     mobile,
     otp: String(otp),
     app_type: RESET_APP_TYPE,
+    version: VERSION,
     ...buildDeviceFields(),
   };
 }
@@ -75,6 +77,7 @@ export function buildResetUserPinPayload(mobile, otp, newPin, resetToken) {
     reset_token: String(resetToken),
     new_pin: String(newPin),
     app_type: RESET_APP_TYPE,
+    version: VERSION,
     ...buildDeviceFields(),
   };
 }

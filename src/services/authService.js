@@ -50,6 +50,7 @@ export function buildCommonLoginOtpPayload(mobile, outletId = OUTLET_ID) {
     mobile,
     outlet_id: outletId ?? 123,
     app_type: APP_TYPE || "admin",
+    version: VERSION,
     device_id: device.device_id,
     device_model: device.device_model,
   };
@@ -78,6 +79,7 @@ export function buildVerifyPinPayload(mobile, pin) {
   return {
     mobile,
     app_type: APP_TYPE || "admin",
+    version: VERSION,
     device_id: device.device_id,
     device_model: device.device_model,
     pin,
