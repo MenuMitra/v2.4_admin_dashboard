@@ -65,9 +65,9 @@ function ManageMenus() {
     queryFn: async () => {
       const token = getToken();
       const response = await axios.post(
-        `${BASE_URL}/common/menu_list`,
+        `${BASE_URL}/pos/menu_list`,
         {
-          outlet_id: outletId,
+          outlet_id: Number(outletId),
           user_id: adminData?.user_id,
           app_source: "admin_app",
         },
@@ -87,7 +87,7 @@ function ManageMenus() {
   const deleteMutation = useMutation({
     mutationFn: async () => {
       const token = getToken();
-      return axios.delete(`${BASE_URL}/common/menu_delete`, {
+      return axios.delete(`${BASE_URL}/pos/menu_delete`, {
         data: {
           outlet_id: Number(outletId),
           user_id: adminData?.user_id,
@@ -122,7 +122,7 @@ function ManageMenus() {
         .map((menu) => menu.menu_id);
 
       return axios.post(
-        `${BASE_URL}/common/bulk_menu_action`,
+        `${BASE_URL}/pos/bulk_menu_action`,
         {
           user_id: adminData?.user_id,
           outlet_id: Number(outletId),
@@ -151,10 +151,19 @@ function ManageMenus() {
   });
 
   // Memoized data processing
-  const menuData = React.useMemo(
-    () => normaliseData(menuResponse?.detail || []),
-    [menuResponse, normaliseData]
-  );
+  const menuData = React.useMemo(() => {
+    const detail = menuResponse?.detail;
+    const items = Array.isArray(detail)
+      ? detail
+      : Array.isArray(detail?.items)
+        ? detail.items
+        : Array.isArray(menuResponse?.data)
+          ? menuResponse.data
+          : Array.isArray(menuResponse?.data?.menu_list)
+            ? menuResponse.data.menu_list
+            : [];
+    return normaliseData(items);
+  }, [menuResponse, normaliseData]);
 
   const outletName = React.useMemo(
     () => menuData[0]?.outlet_name || "",

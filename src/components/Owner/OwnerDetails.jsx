@@ -11,6 +11,7 @@ import Breadcrumb from "../Breadcrumb";
 import DeleteConfirmModal from "../common/DeleteConfirmModal/DeleteConfirmModal";
 import AuditInfo from "../common/AuditInfo";
 import { useOwnerDetails } from "../../lib/react-query/hooks/useOwnerDetails";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 const toTitleCase = (str) =>
   str
@@ -63,9 +64,7 @@ function OwnerDetails() {
   if (error || !owner) {
     return (
       <div className="p-4 text-center text-red-500">
-        {error?.response?.data?.detail ||
-          error?.message ||
-          "Failed to fetch owner details"}
+        {getApiErrorMessage(error, "Failed to fetch owner details")}
       </div>
     );
   }

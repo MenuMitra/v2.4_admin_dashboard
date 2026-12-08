@@ -39,7 +39,7 @@ function EditCategory() {
         setLoading(true);
         try {
           const response = await axios.post(
-            `${BASE_URL}/common/menu_category_view`,
+            `${BASE_URL}/pos/menu_category_view`,
             {
               menu_cat_id: Number(menuCategoryId),
               outlet_id: Number(outletId),
@@ -72,7 +72,7 @@ function EditCategory() {
 
     try {
       const response = await axios.patch(
-        `${BASE_URL}/common/menu_category_update`,
+        `${BASE_URL}/pos/menu_category_update`,
         {
           outlet_id: Number(outletId),
           menu_cat_id: Number(menuCategoryId),

@@ -55,7 +55,7 @@ function MenuDetails() {
       try {
         const token = getToken();
         const response = await axios.post(
-          `${BASE_URL}/common/menu_view`,
+          `${BASE_URL}/pos/menu_view`,
           {
             menu_id: Number(menuId),
             outlet_id: Number(outletId),
@@ -81,7 +81,7 @@ function MenuDetails() {
   const handleDeleteMenu = async () => {
     try {
       const token = getToken();
-      await axios.delete(`${BASE_URL}/common/menu_delete`, {
+      await axios.delete(`${BASE_URL}/pos/menu_delete`, {
         data: {
           menu_id: Number(menuId),
           outlet_id: Number(outletId),

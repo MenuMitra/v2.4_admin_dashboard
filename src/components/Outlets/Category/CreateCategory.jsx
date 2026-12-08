@@ -39,9 +39,9 @@ function CreateCategory() {
 
     try {
       const response = await axios.post(
-        `${BASE_URL}/common/menu_category_create`,
+        `${BASE_URL}/pos/menu_category_create`,
         {
-          outlet_id: outletId,
+          outlet_id: Number(outletId),
           category_name: categoryName,
           user_id: adminData?.user_id,
           app_source: "admin_app",
