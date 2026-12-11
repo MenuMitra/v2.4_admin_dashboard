@@ -290,7 +290,7 @@ function EditMenu() {
     const fetchMenuDetails = async () => {
       try {
         const response = await axios.post(
-          `${BASE_URL}/common/menu_view`,
+          `${BASE_URL}/pos/menu_view`,
           {
             menu_id: Number(menuId),
             outlet_id: Number(outletId),
@@ -368,9 +368,9 @@ function EditMenu() {
       try {
         const token = getToken();
         const response = await axios.post(
-          `${BASE_URL}/common/menu_category_list`,
+          `${BASE_URL}/pos/menu_category_list`,
           {
-            outlet_id: outletId,
+            outlet_id: Number(outletId),
             user_id: adminData?.user_id,
             app_source: 'admin_app'
           },
@@ -501,7 +501,7 @@ function EditMenu() {
       };
 
       const response = await axios.put(
-        `${BASE_URL}/common/menu_update`,
+        `${BASE_URL}/pos/menu_update`,
         payload,
         {
           headers: {

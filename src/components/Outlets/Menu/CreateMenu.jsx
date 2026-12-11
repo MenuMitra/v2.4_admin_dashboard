@@ -266,9 +266,9 @@ function CreateMenu() {
       try {
         const token = getToken();
         const response = await axios.post(
-          `${BASE_URL}/common/menu_category_list`,
+          `${BASE_URL}/pos/menu_category_list`,
           {
-            outlet_id: outletId,
+            outlet_id: Number(outletId),
             user_id: adminData?.user_id,
             app_source: 'admin_app'
           },
@@ -371,7 +371,7 @@ function CreateMenu() {
 
       // Construct the JSON payload
       const payload = {
-        outlet_id: outletId,
+        outlet_id: Number(outletId),
         menu_cat_id: menuCatId,
         user_id: adminData?.user_id,
         name: name.trim(),
@@ -393,7 +393,7 @@ function CreateMenu() {
       };
 
       const response = await axios.post(
-        `${BASE_URL}/common/menu_create`,
+        `${BASE_URL}/pos/menu_create`,
         payload,
         {
           headers: {

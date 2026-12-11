@@ -64,7 +64,7 @@ function CategoryDetails() {
       try {
         const token = getToken();
         const response = await axios.post(
-          `${BASE_URL}/common/menu_category_view`,
+          `${BASE_URL}/pos/menu_category_view`,
           {
             menu_cat_id: Number(menuCategoryId),
             outlet_id: Number(outletId),
@@ -94,7 +94,7 @@ function CategoryDetails() {
   const handleDeleteCategory = async () => {
     try {
       const token = getToken();
-      await axios.delete(`${BASE_URL}/common/menu_category_delete`, {
+      await axios.delete(`${BASE_URL}/pos/menu_category_delete`, {
         data: {
           menu_cat_id: Number(menuCategoryId),
           outlet_id: Number(outletId),

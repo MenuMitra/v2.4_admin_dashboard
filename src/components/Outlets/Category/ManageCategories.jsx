@@ -52,7 +52,7 @@ function ManageCategories() {
     queryFn: async () => {
       const token = getToken();
       const response = await axios.post(
-        `${BASE_URL}/common/menu_category_list`,
+        `${BASE_URL}/pos/menu_category_list`,
         {
           outlet_id: Number(outletId),
           user_id: adminData?.user_id,
@@ -74,7 +74,7 @@ function ManageCategories() {
   const deleteMutation = useMutation({
     mutationFn: async () => {
       const token = getToken();
-      return axios.delete(`${BASE_URL}/common/menu_category_delete`, {
+      return axios.delete(`${BASE_URL}/pos/menu_category_delete`, {
         data: {
           menu_cat_id: categoryToDelete.menu_cat_id,
           outlet_id: categoryToDelete.outlet_id,
@@ -107,7 +107,7 @@ function ManageCategories() {
         .map((cat) => cat.menu_cat_id);
 
       return axios.post(
-        `${BASE_URL}/common/bulk_category_action`,
+        `${BASE_URL}/pos/bulk_category_action`,
         {
           user_id: adminData?.user_id,
           outlet_id: Number(outletId),
@@ -133,9 +133,13 @@ function ManageCategories() {
   });
 
   // Process the category data
-  const categoryData = categoryResponse?.data?.menucat_details
+  const categoryDetails =
+    categoryResponse?.data?.menucat_details ||
+    categoryResponse?.menucat_details ||
+    [];
+  const categoryData = categoryDetails.length
     ? normaliseData(
-      categoryResponse.data.menucat_details.filter(
+      categoryDetails.filter(
         (cat) =>
           cat.menu_cat_id && cat.category_name && cat.category_name !== "all"
       )

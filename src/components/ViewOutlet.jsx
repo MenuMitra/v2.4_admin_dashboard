@@ -405,7 +405,7 @@ function ViewOutlet() {
   const toggleStatusMutation = useMutation({
     mutationFn: async ({ type, value }) => {
       return axios.patch(
-        `${BASE_URL}/common/change_outlet_status`,
+        `${BASE_URL}/pos/change_outlet_status`,
         {
           outlet_id: outletId,
           user_id: adminData?.user_id,
@@ -488,7 +488,7 @@ function ViewOutlet() {
   const bulkUploadMutation = useMutation({
     mutationFn: async (formData) => {
       return axios.post(
-        `${BASE_URL}/common/bulk_upload_file`,
+        `${BASE_URL}/pos/bulk_upload_file`,
         formData,
         {
           headers: {
@@ -515,14 +515,9 @@ function ViewOutlet() {
   const handleDelete = () => setShowDeleteModal(true);
   const confirmDelete = () => deleteMutation.mutate();
   const handleEdit = () => navigate(`/edit-outlet/${outletId}`);
-  // Outlet owners → owner details when owner_id is available
-  const handleOwnerClick = (owner) => {
-    const ownerId = owner?.owner_id ?? owner?.user_id ?? null;
-    if (ownerId) {
-      navigate(`/owner-details/${ownerId}`);
-      return;
-    }
-
+  // Outlet owners from view_outlet use user_id. view_owner looks up owner_id
+  // from list_owners, and those two ids are not the same value.
+  const handleOwnerClick = async (owner) => {
     const companyId =
       owner?.company_id ??
       owner?.companyId ??
@@ -530,9 +525,95 @@ function ViewOutlet() {
       outletData?.companyId ??
       null;
 
+    const ownerName = String(owner?.owner_name || owner?.name || "")
+      .trim()
+      .toLowerCase();
+    const ownerMobile = String(owner?.mobile || owner?.owner_mobile || "").trim();
+
+    try {
+      const response = await axios.post(
+        `${BASE_URL}/admin/list_owners`,
+        {
+          user_id: adminData?.user_id,
+          app_source: "admin",
+          filter: "all",
+          page: 1,
+          page_size: 500,
+        },
+        {
+          headers: {
+            Authorization: getToken(),
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      const records = response.data?.owners || [];
+      const sameText = (left, right) =>
+        String(left || "").trim().toLowerCase() ===
+          String(right || "").trim().toLowerCase() &&
+        String(left || "").trim() !== "";
+
+      const byUserId =
+        owner?.user_id != null
+          ? records.find(
+              (item) =>
+                String(item.user_id) === String(owner.user_id) ||
+                String(item.owner_id) === String(owner.user_id)
+            )
+          : null;
+      const byMobile = ownerMobile
+        ? records.find((item) => String(item.mobile || "") === ownerMobile)
+        : null;
+      const named = records.filter(
+        (item) =>
+          sameText(item.name, ownerName) || sameText(item.owner_name, ownerName)
+      );
+      const byNameAndOutlet =
+        named.find((item) =>
+          Array.isArray(item.outlets) &&
+          item.outlets.some((row) => String(row.outlet_id) === String(outletId))
+        ) || (named.length === 1 ? named[0] : null);
+      const byOwnerId =
+        owner?.owner_id != null
+          ? records.find(
+              (item) =>
+                String(item.owner_id) === String(owner.owner_id) &&
+                (sameText(item.name, ownerName) ||
+                  sameText(item.owner_name, ownerName) ||
+                  !ownerName)
+            )
+          : null;
+
+      const match = byUserId || byMobile || byNameAndOutlet || byOwnerId;
+      const resolvedId = match?.owner_id;
+      if (resolvedId) {
+        navigate(`/owner-details/${resolvedId}`);
+        return;
+      }
+
+      if (
+        owner?.user_id != null &&
+        String(owner.user_id) !== String(owner?.owner_id)
+      ) {
+        navigate(`/owner-details/${owner.user_id}`);
+        return;
+      }
+    } catch (error) {
+      toastController.error(
+        error.response?.data?.error?.message ||
+          error.response?.data?.message ||
+          "Failed to open owner"
+      );
+      return;
+    }
+
     if (companyId) {
       navigate(`/company-details/${companyId}`);
+      return;
     }
+
+    toastController.error("Owner not found");
   };
 
   // Toggle handlers

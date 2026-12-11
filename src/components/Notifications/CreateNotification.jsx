@@ -345,7 +345,7 @@ function CreateNotification() {
 
       // Roles: call without role param (API returns roles list)
       const rolesResponse = await axios.post(
-        `${BASE_URL}/common/notification_filter_options`,
+        `${BASE_URL}/admin/notification_filter_options`,
         commonPayload,
         {
           headers: {
@@ -360,7 +360,7 @@ function CreateNotification() {
 
       // Users: role "0" = all users for outlet; specific role filters users
       const usersResponse = await axios.post(
-        `${BASE_URL}/common/notification_filter_options`,
+        `${BASE_URL}/admin/notification_filter_options`,
         {
           ...commonPayload,
           role: toApiRole(roleValue),

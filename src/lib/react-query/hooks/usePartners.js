@@ -82,7 +82,7 @@ export const usePartners = () => {
       }
 
       const response = await axios.post(
-        `${BASE_URL}/common/bulk_partner_action`,
+        `${BASE_URL}/pos/bulk_partner_action`,
         payload,
         {
           headers: {

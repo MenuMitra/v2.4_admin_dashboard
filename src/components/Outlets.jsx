@@ -162,7 +162,7 @@ function Outlets() {
       };
       
       return axios.patch(
-        `${BASE_URL}/common/change_outlet_status`,
+        `${BASE_URL}/pos/change_outlet_status`,
         payload,
         {
           headers: {
