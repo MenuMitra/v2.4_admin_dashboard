@@ -262,7 +262,7 @@ const Notifications = () => {
       }
 
       const response = await axios.post(
-        `${BASE_URL}/common/resend_notification`,
+        `${BASE_URL}/pos/resend_notification`,
         {
           notification_id: notificationId,
         },
