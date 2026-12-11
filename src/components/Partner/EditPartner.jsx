@@ -31,6 +31,7 @@ import {
   isAddressValid,
 } from "../../utils/validations";
 import { toastController } from "../../utils/toastController";
+import { validatePin } from "../../utils/validationPatterns";
 import SaveButton from "../common/SaveButton";
 import CustomDropdown from "../common/CustomDropdown";
 
@@ -52,6 +53,7 @@ function EditPartner() {
     mobile: "",
     dob: "",
     aadhar_number: "",
+    pin: "",
     address: "",
     is_active: 0,
     role: "",
@@ -136,6 +138,7 @@ function EditPartner() {
         mobile: response.data.mobile,
         dob: response.data.dob,
         aadhar_number: response.data.aadhar_number,
+        pin: response.data.pin ? String(response.data.pin) : "",
         address: response.data.address,
         is_active: response.data.is_active,
         // functionality_ids removed
@@ -233,6 +236,23 @@ function EditPartner() {
       return;
     }
 
+    // Special handling for PIN (digits only, max 4)
+    if (name === "pin") {
+      const digitsOnly = value.replace(/\D/g, "").slice(0, 4);
+      setPartnerDetails((prev) => ({
+        ...prev,
+        pin: digitsOnly,
+      }));
+      setValidationErrors((prev) => ({
+        ...prev,
+        pin:
+          digitsOnly.length > 0 && digitsOnly.length !== 4
+            ? "PIN must be 4 digits"
+            : "",
+      }));
+      return;
+    }
+
     // Handle other fields
     setPartnerDetails((prev) => ({
       ...prev,
@@ -270,6 +290,11 @@ function EditPartner() {
       errors.aadhar_number = "Aadhar number must be 12 digits";
     } else if (/^[01]/.test(partnerDetails.aadhar_number)) {
       errors.aadhar_number = "Aadhar number cannot start with 0 or 1";
+    }
+
+    const pinValidation = validatePin(partnerDetails.pin, { required: false });
+    if (!pinValidation.isValid) {
+      errors.pin = pinValidation.message;
     }
 
     setValidationErrors(errors);
@@ -320,6 +345,7 @@ function EditPartner() {
           mobile: partnerDetails.mobile,
           dob: formattedDate,
           aadhar_number: partnerDetails.aadhar_number,
+          ...(partnerDetails.pin.trim() ? { pin: partnerDetails.pin.trim() } : {}),
           address: partnerDetails.address,
           is_active: partnerDetails.is_active,
           role: partnerDetails.role,
@@ -354,6 +380,7 @@ function EditPartner() {
             mobile: partnerDetails.mobile,
             dob: formattedDate,
             aadhar_number: partnerDetails.aadhar_number,
+            ...(partnerDetails.pin.trim() ? { pin: partnerDetails.pin.trim() } : {}),
             address: partnerDetails.address,
             is_active: partnerDetails.is_active,
             role: partnerDetails.role,
@@ -517,6 +544,22 @@ function EditPartner() {
                 required
                 maxLength="12"
                 error={validationErrors.aadhar_number}
+                className="rounded-lg"
+              />
+
+              <TextInput
+                label="Partner PIN"
+                name="pin"
+                type="password"
+                showPasswordToggle
+                value={partnerDetails.pin}
+                onChange={handleChange}
+                placeholder="Leave blank to keep current PIN"
+                maxLength={4}
+                autoComplete="new-password"
+                inputMode="numeric"
+                error={!!validationErrors.pin}
+                errorMessage={validationErrors.pin}
                 className="rounded-lg"
               />
 

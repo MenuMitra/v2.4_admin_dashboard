@@ -20,6 +20,7 @@ import {
   labelStyles,
 } from "../forms/FormElements.jsx";
 import Breadcrumb from "../Breadcrumb";
+import { validatePin } from "../../utils/validationPatterns";
 
 function CreatePartner() {
   const navigate = useNavigate();
@@ -36,6 +37,7 @@ function CreatePartner() {
     email: "",
     dob: "",
     aadhar_number: "",
+    pin: "",
     address: "",
   });
   const [emailError, setEmailError] = useState("");
@@ -43,6 +45,7 @@ function CreatePartner() {
 
   // Check if all required fields are filled
   const isFormValid = () => {
+    const pinTrimmed = (partnerDetails.pin ?? "").trim();
     return (
       partnerDetails.name.trim() &&
       partnerDetails.mobile.trim() &&
@@ -52,7 +55,8 @@ function CreatePartner() {
       !emailError &&
       partnerDetails.mobile.length === 10 &&
       partnerDetails.aadhar_number.length === 12 &&
-      !/^[01]/.test(partnerDetails.aadhar_number) // Aadhar cannot start with 0 or 1
+      !/^[01]/.test(partnerDetails.aadhar_number) && // Aadhar cannot start with 0 or 1
+      (pinTrimmed.length === 0 || pinTrimmed.length === 4)
     );
   };
 
@@ -104,6 +108,21 @@ function CreatePartner() {
       }));
       return;
     }
+    // PIN validation: digits only, max length 4
+    if (name === "pin") {
+      const digitsOnly = value.replace(/\D/g, "").slice(0, 4);
+      setPartnerDetails((prev) => ({
+        ...prev,
+        pin: digitsOnly,
+      }));
+      if (digitsOnly.length > 0 && digitsOnly.length !== 4) {
+        setValidationErrors((prev) => ({
+          ...prev,
+          pin: "PIN must be 4 digits",
+        }));
+      }
+      return;
+    }
     // Email validation
     if (name === "email") {
       // Basic email regex and must end with @gmail.com
@@ -153,7 +172,12 @@ function CreatePartner() {
     } else if (/^[01]/.test(partnerDetails.aadhar_number)) {
       errors.aadhar_number = "Aadhar number cannot start with 0 or 1";
     }
-    
+
+    const pinValidation = validatePin(partnerDetails.pin, { required: false });
+    if (!pinValidation.isValid) {
+      errors.pin = pinValidation.message;
+    }
+
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -191,6 +215,7 @@ function CreatePartner() {
         email: partnerDetails.email,
         dob: formattedDate,
         aadhar_number: partnerDetails.aadhar_number,
+        ...(partnerDetails.pin.trim() ? { pin: partnerDetails.pin.trim() } : {}),
         address: partnerDetails.address,
         // functionality_ids: partnerDetails.functionality_ids,
         app_source: "admin_app",
@@ -370,6 +395,24 @@ function CreatePartner() {
                     {validationErrors.aadhar_number}
                   </div>
                 )}
+              </div>
+
+              <div>
+                <TextInput
+                  label="Partner PIN"
+                  name="pin"
+                  type="password"
+                  showPasswordToggle
+                  value={partnerDetails.pin}
+                  onChange={handleChange}
+                  placeholder="4-digit login PIN"
+                  maxLength={4}
+                  autoComplete="new-password"
+                  inputMode="numeric"
+                  error={!!validationErrors.pin}
+                  errorMessage={validationErrors.pin}
+                  className="rounded-lg"
+                />
               </div>
 
               <div className="sm:col-span-1">

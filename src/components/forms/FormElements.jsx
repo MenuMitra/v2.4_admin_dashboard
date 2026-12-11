@@ -47,12 +47,17 @@ const TextInput = React.forwardRef(
       errorMessage = "",
       error: errorProp = false,
       validateOnChange = true,
+      showPasswordToggle = false,
       ...props
     },
     ref
   ) => {
     const [localError, setLocalError] = useState("");
     const [hasBlurred, setHasBlurred] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+
+    const hasPasswordToggle = type === "password" && showPasswordToggle;
+    const inputType = hasPasswordToggle && showPassword ? "text" : type;
 
     const showError =
       (required && isSubmitAttempted && !value) ||
@@ -139,24 +144,40 @@ const TextInput = React.forwardRef(
         <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
           {required && <span className="text-error-600">*</span>} {label}
         </label>
-        <input
-          ref={ref}
-          type={type}
-          placeholder={placeholder}
-          value={value}
-          onChange={handleChange}
-          onBlur={handleBlur}
-          onFocus={onFocus}
-          required={required}
-          className={`
+        <div className="relative">
+          <input
+            ref={ref}
+            type={inputType}
+            placeholder={placeholder}
+            value={value}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            onFocus={onFocus}
+            required={required}
+            className={`
           w-full px-3 py-2 border shadow-sm
           focus:outline-none focus:ring-2 focus:ring-brand-500
           disabled:bg-gray-100 disabled:cursor-not-allowed
+          ${hasPasswordToggle ? "pr-10" : ""}
           ${showError ? "border-error-500 focus:border-error-500" : ""}
           ${className || 'rounded-lg'}
         `}
-          {...props}
-        />
+            {...props}
+          />
+          {hasPasswordToggle && (
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide PIN" : "Show PIN"}
+              className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+            >
+              <FontAwesomeIcon
+                icon={showPassword ? faEye : faEyeSlash}
+                className="w-4 h-4"
+              />
+            </button>
+          )}
+        </div>
         {(showError && (localError || errorMessage)) && (
           <p className="mt-1 text-sm text-error-500">
             {localError || errorMessage}
