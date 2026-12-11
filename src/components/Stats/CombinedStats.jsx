@@ -91,7 +91,7 @@ function CombinedStats() {
     const fetchAppSources = async () => {
       try {
         const response = await fetch(
-          `${BASE_URL}/common/get_list/app_source`,
+          `${BASE_URL}/pos/get_list/app_source`,
           {
             method: "GET",
             headers: {
