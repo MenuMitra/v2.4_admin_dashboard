@@ -81,7 +81,7 @@ export function useCompanies(token, userId) {
       console.log('Bulk action:', { companyIds, action });
       
       const response = await axios.post(
-        `${BASE_URL}/common/bulk_company_action`,
+        `${BASE_URL}/admin/bulk_company_action`,
         {
           user_id: userId || 440, // Use dynamic user_id, fallback to 440 for backward compatibility
           action: action,

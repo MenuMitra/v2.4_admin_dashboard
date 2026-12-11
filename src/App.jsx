@@ -80,6 +80,7 @@ function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<Auth />} />
+          <Route path="/login" element={<Auth />} />
 
           {/* Protected routes with AppLayout */}
           <Route element={<PrivateRoute />}>
