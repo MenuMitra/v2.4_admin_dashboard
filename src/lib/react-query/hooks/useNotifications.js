@@ -125,7 +125,7 @@ export const useNotifications = (selectedOutlet = '') => {
         !selectedOutlet || selectedOutlet === 'all' ? '0' : String(selectedOutlet);
 
       const response = await axios.post(
-        `${BASE_URL}/common/notification_filter_options`,
+        `${BASE_URL}/admin/notification_filter_options`,
         {
           outlet_id,
           user_id: adminData?.user_id,
@@ -179,7 +179,7 @@ export const useNotifications = (selectedOutlet = '') => {
       }
 
       const response = await axios.get(
-        `${BASE_URL}/common/list_notifications`,
+        `${BASE_URL}/admin/list_notifications`,
         {
           headers: {
             Authorization: token,
