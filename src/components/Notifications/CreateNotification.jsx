@@ -198,6 +198,7 @@ function CreateNotification() {
   const [formData, setFormData] = useState({
     title: "",
     message: "",
+    description: "",
     channel: "in_app",
     type: "Info",
     outlet: "all",
@@ -480,6 +481,11 @@ function CreateNotification() {
       const trimmedTitle = formData.title.trim();
       if (trimmedTitle) {
         payload.title = trimmedTitle;
+      }
+
+      const trimmedDescription = formData.description.trim();
+      if (trimmedDescription) {
+        payload.description = trimmedDescription;
       }
 
       if (formData.is_update_banner) {
@@ -841,7 +847,7 @@ function CreateNotification() {
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
               {/* Left Column: Notification Form */}
               <div className="col-span-12 xl:col-span-7 space-y-6">
-                {/* Title & Message */}
+                {/* Title, Message & Description */}
                 <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4 dark:border-gray-800 dark:bg-gray-900">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
@@ -913,6 +919,50 @@ function CreateNotification() {
                         Supports plain text for POS, Mobile App, and SMS.
                       </span>
                       <span>{formData.message.length} chars</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="notification-description"
+                      className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                    >
+                      Description{" "}
+                      <span className="text-xs font-normal text-gray-400">
+                        (Optional)
+                      </span>
+                    </label>
+                    <textarea
+                      id="notification-description"
+                      name="description"
+                      value={inAppApplies ? formData.description : ""}
+                      onChange={handleInputChange}
+                      disabled={!inAppApplies}
+                      rows={3}
+                      style={{
+                        height: "auto",
+                        minHeight: "88px",
+                        cursor: inAppApplies ? "text" : "not-allowed",
+                      }}
+                      placeholder={
+                        inAppApplies
+                          ? "Enter description (e.g. Please settle all active tables and keep your terminal online for 5 minutes.)"
+                          : "Not used for SMS"
+                      }
+                      className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 ${
+                        inAppApplies
+                          ? "border-gray-300 bg-white text-gray-800 placeholder:text-gray-400 focus:border-brand-300"
+                          : "border-gray-200 bg-gray-100 text-gray-400 placeholder:text-gray-400"
+                      }`}
+                    />
+                    <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
+                      <span>
+                        Additional details shown below the message on Mobile App
+                        and POS.
+                      </span>
+                      <span>
+                        {inAppApplies ? formData.description.length : 0} chars
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1499,11 +1549,11 @@ function CreateNotification() {
 
                   <p className="text-xs text-gray-500">
                     {formData.channel === "sms" &&
-                      "SMS sends only the written message. Title, Type, Update Banner, Expiry, and Image are not used."}
+                      "SMS sends only the written message. Title, Description, Type, Update Banner, Expiry, and Image are not used."}
                     {formData.channel === "in_app" &&
                       "In-app notification goes to Mobile App and POS. Card color follows Type."}
                     {formData.channel === "both" &&
-                      "Sends the message by SMS and as an in-app notification. Title, Type, Update Banner, Expiry, and Image apply only to the in-app card."}
+                      "Sends the message by SMS and as an in-app notification. Title, Description, Type, Update Banner, Expiry, and Image apply only to the in-app card."}
                   </p>
                 </div>
 
@@ -1982,6 +2032,20 @@ function CreateNotification() {
                           "Your notification message will appear here..."}
                       </p>
 
+                      {formData.description.trim() && (
+                        <p
+                          className="text-xs"
+                          style={{
+                            whiteSpace: "pre-wrap",
+                            wordBreak: "break-word",
+                            color: "#4b5563",
+                            lineHeight: "1.55",
+                          }}
+                        >
+                          {formData.description.trim()}
+                        </p>
+                      )}
+
                       {formData.image && (
                         <div className="rounded-lg overflow-hidden border border-gray-200 bg-white">
                           <img
@@ -2116,6 +2180,17 @@ function CreateNotification() {
                 <span className="text-gray-500">Title:</span>
                 <span className="font-medium text-gray-800">
                   {formData.title.trim()}
+                </span>
+              </div>
+            )}
+            {inAppApplies && formData.description.trim() && (
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-500 shrink-0">Description:</span>
+                <span
+                  className="font-medium text-gray-800 text-right truncate min-w-0"
+                  title={formData.description.trim()}
+                >
+                  {formData.description.trim()}
                 </span>
               </div>
             )}
