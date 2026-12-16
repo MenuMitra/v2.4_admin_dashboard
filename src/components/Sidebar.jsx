@@ -25,6 +25,7 @@ import {
   faCalendarCheck,
   faUpload,
   faBuilding,
+  faBullhorn,
 } from "@fortawesome/free-solid-svg-icons";
 
 // Import your logo images
@@ -83,6 +84,12 @@ const menuGroups = [
         path: "/notifications",
         id: "notifications",
         icon: faBell,
+      },
+      {
+        title: "Notice Alerts",
+        path: "/notice-alerts",
+        id: "notice-alerts",
+        icon: faBullhorn,
       },
     ],
   },

@@ -65,6 +65,7 @@ import EditSubscription from "./components/Subscriptions/EditSubscription";
 import ViewSubscription from "./components/Subscriptions/ViewSubscription";
 import Notifications from "./components/Notifications/Notifications";
 import CreateNotification from "./components/Notifications/CreateNotification";
+import NoticeAlerts from "./components/NoticeAlerts/NoticeAlerts";
 import Stats from "./components/Stats/Stats";
 import DBTablesStats from "./components/Stats/DBTablesStats";
 import CombinedStats from "./components/Stats/CombinedStats";
@@ -170,6 +171,9 @@ function App() {
               path="/create-notification"
               element={<CreateNotification />}
             />
+
+            {/* Notice Alerts Routes */}
+            <Route path="/notice-alerts" element={<NoticeAlerts />} />
 
             {/* Staff Routes */}
             <Route path="/staff/:outletId" element={<Staff />} />
