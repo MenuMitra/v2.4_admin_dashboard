@@ -1,15 +1,14 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBullhorn, faClock } from "@fortawesome/free-solid-svg-icons";
 import {
-  faBullhorn,
-  faClock,
-  faMobileScreenButton,
-} from "@fortawesome/free-solid-svg-icons";
-import type { NoticeFormData, NoticeLanguage } from "./NoticeAlerts";
+  formatNoticeModulesSummary,
+  getNoticeLanguageLabel,
+  type NoticeFormData,
+} from "./NoticeAlerts";
 import { formatNoticeDisplayDate } from "./NoticeCreate";
 
 interface NoticeOverviewProps {
   formData: NoticeFormData;
-  activeLanguage?: NoticeLanguage;
 }
 
 const PREVIEW_THEME = {
@@ -20,34 +19,29 @@ const PREVIEW_THEME = {
   badgeBg: "#e0f2fe",
 };
 
-export default function NoticeOverview({
-  formData,
-  activeLanguage = "English",
-}: NoticeOverviewProps) {
-  const title = formData.titles[activeLanguage]?.trim() || "";
-  const description = formData.descriptions[activeLanguage]?.trim() || "";
+export default function NoticeOverview({ formData }: NoticeOverviewProps) {
+  const isBanner = formData.type === "Banner";
+  const title = isBanner ? "" : formData.title.trim();
+  const description = isBanner ? "" : formData.description.trim();
+  const overview = isBanner ? "" : formData.overview.trim();
   const formattedExpiry = formatNoticeDisplayDate(formData.expiryDate);
+  const languageLabel = getNoticeLanguageLabel(formData.language);
+  const applicationsSummary = formatNoticeModulesSummary(formData.modules);
 
-  const applicationsSummary = formData.applications.length
-    ? formData.applications.includes("All Applications")
-      ? "All Applications"
-      : formData.applications.join(", ")
-    : "None selected";
-
-  const noticeTypeLabel =
-    formData.type === "Banner" ? "Image Banner" : "Text Banner";
+  const noticeTypeLabel = isBanner ? "Image Banner" : "Text Banner";
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4 dark:border-gray-800 dark:bg-gray-900">
       {/* Header Row */}
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-gray-800 dark:text-white/90">
-          Overview
+          Preview
         </h2>
-        {/* <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-700">
-          <FontAwesomeIcon icon={faMobileScreenButton} className="w-3 h-3" />
-          <span>MenuMitra App</span>
-        </span> */}
+        {!isBanner && (
+          <span className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-700">
+            {languageLabel}
+          </span>
+        )}
       </div>
 
       {/* Colored Notice Card Preview */}
@@ -79,16 +73,18 @@ export default function NoticeOverview({
           </div>
         </div>
 
-        {formData.type === "Banner" ? (
-          formData.image ? (
-            <div className="rounded-lg overflow-hidden border border-gray-200 bg-white">
+        {formData.type === "Banner" &&
+          (formData.image ? (
+            <div className="mx-auto w-fit max-w-full rounded-lg overflow-hidden border border-gray-200 bg-white">
               <img
                 src={formData.image}
                 alt="Notice banner preview"
                 style={{
-                  maxHeight: "180px",
-                  width: "100%",
-                  objectFit: "contain",
+                  display: "block",
+                  width: "auto",
+                  height: "auto",
+                  maxWidth: "100%",
+                  maxHeight: "150px",
                 }}
               />
             </div>
@@ -96,13 +92,16 @@ export default function NoticeOverview({
             <p className="text-sm" style={{ color: "#9ca3af" }}>
               Your banner image preview will appear here...
             </p>
-          )
-        ) : !title && !description ? (
-          <p className="text-sm" style={{ color: "#9ca3af" }}>
-            Your notice preview will appear here...
-          </p>
+          ))}
+
+        {!title && !description && !overview ? (
+          formData.type === "Text" ? (
+            <p className="text-sm" style={{ color: "#9ca3af" }}>
+              Your notice preview will appear here...
+            </p>
+          ) : null
         ) : (
-          <>
+          <div className="space-y-2">
             {title && (
               <div
                 className="text-base font-semibold text-gray-900"
@@ -124,7 +123,34 @@ export default function NoticeOverview({
                 {description}
               </p>
             )}
-          </>
+            {overview && (
+              <div
+                className="rounded-lg p-3 space-y-1"
+                style={{
+                  backgroundColor: "#ffffff",
+                  border: `1px solid ${PREVIEW_THEME.border}`,
+                }}
+              >
+                <div
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: PREVIEW_THEME.text }}
+                >
+                  Changelog / Overview
+                </div>
+                <p
+                  className="text-xs"
+                  style={{
+                    whiteSpace: "pre-wrap",
+                    wordBreak: "break-word",
+                    color: "#4b5563",
+                    lineHeight: "1.5",
+                  }}
+                >
+                  {overview}
+                </p>
+              </div>
+            )}
+          </div>
         )}
 
         {formattedExpiry && (
@@ -136,7 +162,7 @@ export default function NoticeOverview({
             }}
           >
             <FontAwesomeIcon icon={faClock} className="w-3 h-3" />
-            <span>Valid until {formattedExpiry}</span>
+            <span>Valid until {formattedExpiry} (11:59:59 PM)</span>
           </div>
         )}
       </div>
@@ -151,6 +177,12 @@ export default function NoticeOverview({
             <span className="text-gray-500">Notice Type</span>
             <span className="font-medium text-gray-800">{noticeTypeLabel}</span>
           </div>
+          {!isBanner && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-gray-500">Language</span>
+              <span className="font-medium text-gray-800">{languageLabel}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-gray-500">Applications</span>
             <span className="font-medium text-gray-800 text-right">
@@ -160,7 +192,9 @@ export default function NoticeOverview({
           <div className="flex items-center justify-between gap-2">
             <span className="text-gray-500">Expires At</span>
             <span className="font-medium text-gray-800">
-              {formattedExpiry || "No expiry"}
+              {formattedExpiry
+                ? `${formattedExpiry} (11:59:59 PM)`
+                : "Not selected"}
             </span>
           </div>
           {formData.type === "Banner" && (

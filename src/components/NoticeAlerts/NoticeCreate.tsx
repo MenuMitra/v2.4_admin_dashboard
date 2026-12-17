@@ -11,29 +11,30 @@ import {
   faRotateLeft,
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
-import type { NoticeFormData, NoticeLanguage, NoticeType } from "./NoticeAlerts";
+import {
+  NOTICE_LANGUAGES,
+  NOTICE_MODULES,
+  type NoticeFormData,
+  type NoticeLanguageCode,
+  type NoticeModuleCode,
+  type NoticeType,
+} from "./NoticeAlerts";
 
 interface NoticeCreateProps {
   formData: NoticeFormData;
   setFormData: (data: NoticeFormData) => void;
-  language: NoticeLanguage;
-  setLanguage: (language: NoticeLanguage) => void;
   onCancel: () => void;
-  onSaveDraft: () => void;
   onPublish: () => void;
   submitting: boolean;
   canPublish: boolean;
-  canSaveDraft: boolean;
-  editing: boolean;
 }
 
-const APPLICATIONS = ["Mobile App", "POS", "CDS", "KDS", "Customer App"];
-const LANGUAGES: NoticeLanguage[] = ["English", "Hindi", "Marathi"];
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const ALLOWED_IMAGE_EXT_RE = /\.(png|jpe?g|webp)$/i;
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
-export const MAX_TITLE_LENGTH = 30;
-export const MAX_DESCRIPTION_LENGTH = 50;
+export const MAX_TITLE_LENGTH = 120;
+export const MAX_DESCRIPTION_LENGTH = 60000;
+export const MAX_OVERVIEW_LENGTH = 60000;
 
 export function getLocalDateYmd(date = new Date()): string {
   const year = date.getFullYear();
@@ -71,18 +72,34 @@ function formatFileSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function normalizeImageDataUrl(dataUrl: string, file: File): string {
+  if (dataUrl.startsWith("data:image/jpg;")) {
+    return dataUrl.replace("data:image/jpg;", "data:image/jpeg;");
+  }
+  if (/^data:image\/(png|jpeg|webp);base64,/i.test(dataUrl)) {
+    return dataUrl;
+  }
+  const base64Marker = ";base64,";
+  const markerIdx = dataUrl.indexOf(base64Marker);
+  if (markerIdx === -1) return dataUrl;
+  const extMatch = file.name.match(ALLOWED_IMAGE_EXT_RE);
+  const ext = extMatch ? extMatch[1].toLowerCase() : "";
+  const mime =
+    ext === "png"
+      ? "image/png"
+      : ext === "webp"
+        ? "image/webp"
+        : "image/jpeg";
+  return `data:${mime};base64,${dataUrl.slice(markerIdx + base64Marker.length)}`;
+}
+
 export default function NoticeCreate({
   formData,
   setFormData,
-  language,
-  setLanguage,
   onCancel,
-  onSaveDraft,
   onPublish,
   submitting,
   canPublish,
-  canSaveDraft,
-  editing,
 }: NoticeCreateProps) {
   const [imageError, setImageError] = useState("");
   const [isDraggingImage, setIsDraggingImage] = useState(false);
@@ -94,18 +111,17 @@ export default function NoticeCreate({
       ? "Expiry date must be today or in the future."
       : "";
 
-  const currentTitle = formData.titles[language] || "";
-  const currentDescription = formData.descriptions[language] || "";
-  const titleOverLimit = currentTitle.length > MAX_TITLE_LENGTH;
-  const descriptionOverLimit = currentDescription.length > MAX_DESCRIPTION_LENGTH;
-  const descriptionAtLimit = currentDescription.length === MAX_DESCRIPTION_LENGTH;
+  const activeLanguageLabel =
+    NOTICE_LANGUAGES.find((item) => item.value === formData.language)?.label ??
+    "English";
 
-  const updateLanguageField = (field: "titles" | "descriptions", value: string) => {
-    setFormData({
-      ...formData,
-      [field]: { ...formData[field], [language]: value },
-    });
-  };
+  const titleOverLimit = formData.title.length > MAX_TITLE_LENGTH;
+  const descriptionOverLimit =
+    formData.description.length > MAX_DESCRIPTION_LENGTH;
+  const descriptionAtLimit =
+    formData.description.length === MAX_DESCRIPTION_LENGTH;
+  const overviewOverLimit = formData.overview.length > MAX_OVERVIEW_LENGTH;
+  const overviewAtLimit = formData.overview.length === MAX_OVERVIEW_LENGTH;
 
   const setNoticeType = (type: NoticeType) => {
     setImageError("");
@@ -118,41 +134,59 @@ export default function NoticeCreate({
     });
   };
 
-  const toggleApplication = (application: string) => {
-    if (application === "All Applications") {
+  const setLanguage = (language: NoticeLanguageCode) => {
+    setFormData({
+      ...formData,
+      language,
+    });
+  };
+
+  const toggleModule = (moduleCode: NoticeModuleCode) => {
+    if (moduleCode === "all") {
       const allSelected =
-        formData.applications.includes(application) ||
-        APPLICATIONS.every((item) => formData.applications.includes(item));
+        formData.modules.includes("all") ||
+        NOTICE_MODULES.every((item) => formData.modules.includes(item.value));
       setFormData({
         ...formData,
-        applications: allSelected ? [] : [application],
+        modules: allSelected ? [] : ["all"],
       });
       return;
     }
 
-    const currentApplications = formData.applications.includes("All Applications")
-      ? [...APPLICATIONS]
-      : formData.applications;
+    const currentModules = formData.modules.includes("all")
+      ? NOTICE_MODULES.map((item) => item.value)
+      : formData.modules;
 
-    const nextApplications = currentApplications.includes(application)
-      ? currentApplications.filter((item) => item !== application)
-      : [...currentApplications, application];
+    const nextModules = currentModules.includes(moduleCode)
+      ? currentModules.filter((item) => item !== moduleCode)
+      : [...currentModules, moduleCode];
+
+    const allSelected = NOTICE_MODULES.every((item) =>
+      nextModules.includes(item.value)
+    );
 
     setFormData({
       ...formData,
-      applications: nextApplications,
+      modules: allSelected ? ["all"] : nextModules,
     });
   };
 
   const processImageFile = (file?: File) => {
     if (!file) return;
 
+    const normalizedType =
+      file.type === "image/jpg" ? "image/jpeg" : file.type;
     const isAllowedType =
-      ALLOWED_IMAGE_TYPES.includes(file.type) ||
+      ALLOWED_IMAGE_TYPES.includes(normalizedType) ||
       (!file.type && ALLOWED_IMAGE_EXT_RE.test(file.name));
 
     if (!isAllowedType) {
       setImageError("Upload a PNG, JPG, or WebP image.");
+      return;
+    }
+
+    if (file.size <= 0) {
+      setImageError("Selected image file is empty.");
       return;
     }
 
@@ -166,7 +200,7 @@ export default function NoticeCreate({
       if (typeof reader.result === "string") {
         setFormData({
           ...formData,
-          image: reader.result,
+          image: normalizeImageDataUrl(reader.result, file),
           imageName: file.name,
           imageSize: file.size,
         });
@@ -188,11 +222,10 @@ export default function NoticeCreate({
   };
 
   const allSelected =
-    formData.applications.includes("All Applications") ||
-    APPLICATIONS.every((item) => formData.applications.includes(item));
+    formData.modules.includes("all") ||
+    NOTICE_MODULES.every((item) => formData.modules.includes(item.value));
 
   const publishDisabled = submitting || !canPublish || Boolean(expiryError);
-  const draftDisabled = submitting || !canSaveDraft || Boolean(expiryError);
 
   return (
     <div className="space-y-6">
@@ -235,7 +268,9 @@ export default function NoticeCreate({
                       {type === "Banner" ? "Image Banner" : "Text Banner"}
                     </span>
                     <span className="block text-xs text-gray-500">
-                      {type === "Banner" ? "Banner image only" : "Title & description"}
+                      {type === "Banner"
+                        ? "Banner image & expiry"
+                        : "Title & details"}
                     </span>
                   </span>
                 </button>
@@ -246,22 +281,28 @@ export default function NoticeCreate({
 
         <div>
           <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Applications
+            <span className="text-error-500">*</span> Applications
           </label>
           <div className="flex flex-wrap gap-2">
-            {["All Applications", ...APPLICATIONS].map((application) => {
+            {(
+              [
+                { value: "all" as const, label: "All" },
+                ...NOTICE_MODULES,
+              ] as const
+            ).map((moduleOption) => {
               const selected =
-                application === "All Applications"
+                moduleOption.value === "all"
                   ? allSelected
-                  : allSelected || formData.applications.includes(application);
+                  : allSelected ||
+                    formData.modules.includes(moduleOption.value);
 
               return (
                 <button
-                  key={application}
+                  key={moduleOption.value}
                   type="button"
                   role="checkbox"
                   aria-checked={selected}
-                  onClick={() => toggleApplication(application)}
+                  onClick={() => toggleModule(moduleOption.value)}
                   style={{
                     borderColor: selected ? "#465fff" : undefined,
                     backgroundColor: selected ? "#ecf3ff" : undefined,
@@ -274,7 +315,9 @@ export default function NoticeCreate({
                     style={{
                       width: "16px",
                       height: "16px",
-                      border: selected ? "1px solid #465fff" : "1px solid #9ca3af",
+                      border: selected
+                        ? "1px solid #465fff"
+                        : "1px solid #9ca3af",
                       backgroundColor: selected ? "#465fff" : "#ffffff",
                       color: "#ffffff",
                     }}
@@ -286,162 +329,215 @@ export default function NoticeCreate({
                       />
                     )}
                   </span>
-                  <span>{application === "All Applications" ? "All" : application}</span>
+                  <span>{moduleOption.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {!formData.modules.length && (
+            <p className="mt-1.5 text-xs text-gray-400">
+              Select at least one target application (or All).
+            </p>
+          )}
+        </div>
+
+        <p className="text-xs text-gray-500">
+          {formData.type === "Banner"
+            ? "Image banner displays only the banner image across the selected applications."
+            : "Text banner displays title, description, and optional overview cleanly across the selected applications."}
+        </p>
+      </div>
+
+      {/* Card 2: Content (Language, Title, Description & Overview — Text Notice only) */}
+      {formData.type === "Text" && (
+        <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4 dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <div>
+            <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
+              Content Language
+            </span>
+          </div>
+
+          <div className="inline-flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800">
+            {NOTICE_LANGUAGES.map((item) => {
+              const isActive = formData.language === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setLanguage(item.value)}
+                  style={
+                    isActive
+                      ? {
+                          backgroundColor: "#465fff",
+                          color: "#ffffff",
+                          borderColor: "#465fff",
+                        }
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition ${
+                    isActive
+                      ? "shadow-theme-xs"
+                      : "border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+                  }`}
+                >
+                  <span>{item.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <p className="text-xs text-gray-500">
-          {formData.type === "Banner"
-            ? "Image banner displays only the banner image across the selected applications."
-            : "Text banner displays title and description cleanly across the selected applications."}
-        </p>
-      </div>
-
-      {/* Card 2: Content (Language, Title & Description — Text Notice only) */}
-      {formData.type === "Text" && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4 dark:border-gray-800 dark:bg-gray-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-            <div>
-              <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">
-                Content Language
-              </span>
-            </div>
-
-            <div className="inline-flex flex-wrap gap-1.5 rounded-lg border border-gray-200 bg-gray-50 p-1 dark:border-gray-700 dark:bg-gray-800">
-              {LANGUAGES.map((item) => {
-                const isActive = language === item;
-                const isFilled = Boolean(
-                  formData.titles[item]?.trim() || formData.descriptions[item]?.trim()
-                );
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setLanguage(item)}
-                    style={
-                      isActive
-                        ? {
-                          backgroundColor: "#465fff",
-                          color: "#ffffff",
-                          borderColor: "#465fff",
-                        }
-                        : isFilled
-                          ? {
-                            backgroundColor: "#ecfdf3",
-                            color: "#027a48",
-                            borderColor: "#a6f4c5",
-                          }
-                          : undefined
-                    }
-                    className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition ${isActive || isFilled
-                        ? "shadow-theme-xs"
-                        : "border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
-                      }`}
-                  >
-                    <span>{item}</span>
-                    {isFilled && (
-                      <span
-                        style={{
-                          width: "6px",
-                          height: "6px",
-                          borderRadius: "9999px",
-                          backgroundColor: isActive ? "#6ce9a6" : "#12b76a",
-                          display: "inline-block",
-                        }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        <div>
+          <label
+            htmlFor="notice-title"
+            className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          >
+            <span className="text-error-500">*</span> Title{" "}
+            <span className="text-xs font-normal text-gray-400">
+              ({activeLanguageLabel})
+            </span>
+          </label>
+          <input
+            id="notice-title"
+            type="text"
+            value={formData.title}
+            onChange={(event) =>
+              setFormData({ ...formData, title: event.target.value })
+            }
+            maxLength={MAX_TITLE_LENGTH}
+            placeholder={`Enter ${activeLanguageLabel} title (e.g. New menu pricing live)`}
+            className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
+              titleOverLimit ? "border-error-500" : "border-gray-300"
+            }`}
+          />
+          <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
+            <span>Required title (max {MAX_TITLE_LENGTH} characters).</span>
+            <span className={titleOverLimit ? "text-error-500 font-medium" : ""}>
+              {formData.title.length} / {MAX_TITLE_LENGTH} chars
+            </span>
           </div>
+          {titleOverLimit && (
+            <p className="mt-1 text-xs text-error-500">
+              Title must be {MAX_TITLE_LENGTH} characters or fewer.
+            </p>
+          )}
+        </div>
 
-          <div>
-            <label
-              htmlFor="notice-title"
-              className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+        <div>
+          <label
+            htmlFor="notice-description"
+            className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          >
+            Description{" "}
+            <span className="text-xs font-normal text-gray-400">
+              (Optional)
+            </span>
+          </label>
+          <textarea
+            id="notice-description"
+            value={formData.description}
+            onChange={(event) =>
+              setFormData({ ...formData, description: event.target.value })
+            }
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            rows={4}
+            style={{ height: "auto", minHeight: "100px" }}
+            placeholder={`Enter ${activeLanguageLabel} description shown on open`}
+            className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
+              descriptionOverLimit ? "border-error-500" : "border-gray-300"
+            }`}
+          />
+          <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
+            <span>
+              Long text shown when opened (max{" "}
+              {MAX_DESCRIPTION_LENGTH.toLocaleString()} characters).
+            </span>
+            <span
+              className={
+                descriptionOverLimit
+                  ? "text-error-500 font-medium"
+                  : descriptionAtLimit
+                    ? "text-warning-700 font-medium"
+                    : ""
+              }
             >
-              <span className="text-error-500">*</span> Title{" "}
-              <span className="text-xs font-normal text-gray-400">({language})</span>
-            </label>
-            <input
-              id="notice-title"
-              type="text"
-              value={currentTitle}
-              onChange={(event) => updateLanguageField("titles", event.target.value)}
-              maxLength={MAX_TITLE_LENGTH}
-              placeholder={`Enter ${language} title (e.g. Weekend Menu Specials)`}
-              className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${titleOverLimit ? "border-error-500" : "border-gray-300"
-                }`}
-            />
-            <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
-              <span>
-                Supports English, Hindi, and Marathi titles (max {MAX_TITLE_LENGTH}{" "}
-                characters).
-              </span>
-              <span className={titleOverLimit ? "text-error-500 font-medium" : ""}>
-                {currentTitle.length} / {MAX_TITLE_LENGTH} chars
-              </span>
-            </div>
-            {titleOverLimit && (
-              <p className="mt-1 text-xs text-error-500">
-                Title must be {MAX_TITLE_LENGTH} characters or fewer.
-              </p>
-            )}
+              {formData.description.length.toLocaleString()} /{" "}
+              {MAX_DESCRIPTION_LENGTH.toLocaleString()} chars
+            </span>
           </div>
+          {descriptionOverLimit ? (
+            <p className="mt-1 text-xs text-error-500">
+              Description must be {MAX_DESCRIPTION_LENGTH.toLocaleString()}{" "}
+              characters or fewer.
+            </p>
+          ) : (
+            descriptionAtLimit && (
+              <p className="mt-1 text-xs text-warning-700">
+                Maximum {MAX_DESCRIPTION_LENGTH.toLocaleString()} character
+                limit reached.
+              </p>
+            )
+          )}
+        </div>
 
-          <div>
-            <label
-              htmlFor="notice-description"
-              className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+        <div>
+          <label
+            htmlFor="notice-overview"
+            className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          >
+            Overview{" "}
+            <span className="text-xs font-normal text-gray-400">
+              (Optional changelog)
+            </span>
+          </label>
+          <textarea
+            id="notice-overview"
+            value={formData.overview}
+            onChange={(event) =>
+              setFormData({ ...formData, overview: event.target.value })
+            }
+            maxLength={MAX_OVERVIEW_LENGTH}
+            rows={3}
+            style={{ height: "auto", minHeight: "88px" }}
+            placeholder={`Enter ${activeLanguageLabel} changelog or summary points (optional)`}
+            className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
+              overviewOverLimit ? "border-error-500" : "border-gray-300"
+            }`}
+          />
+          <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
+            <span>
+              Optional changelog view (max{" "}
+              {MAX_OVERVIEW_LENGTH.toLocaleString()} characters).
+            </span>
+            <span
+              className={
+                overviewOverLimit
+                  ? "text-error-500 font-medium"
+                  : overviewAtLimit
+                    ? "text-warning-700 font-medium"
+                    : ""
+              }
             >
-              Description{" "}
-              <span className="text-xs font-normal text-gray-400">(Optional)</span>
-            </label>
-            <textarea
-              id="notice-description"
-              value={currentDescription}
-              onChange={(event) => updateLanguageField("descriptions", event.target.value)}
-              maxLength={MAX_DESCRIPTION_LENGTH}
-              rows={4}
-              style={{ height: "auto", minHeight: "100px" }}
-              placeholder={`Enter ${language} description (e.g. Explore this weekend's featured dishes and offers across outlets.)`}
-              className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${descriptionOverLimit ? "border-error-500" : "border-gray-300"
-                }`}
-            />
-            <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
-              <span>
-                Additional details shown below the title (max {MAX_DESCRIPTION_LENGTH}{" "}
-                characters).
-              </span>
-              <span
-                className={
-                  descriptionOverLimit
-                    ? "text-error-500 font-medium"
-                    : descriptionAtLimit
-                      ? "text-warning-700 font-medium"
-                      : ""
-                }
-              >
-                {currentDescription.length} / {MAX_DESCRIPTION_LENGTH} chars
-              </span>
-            </div>
-            {descriptionOverLimit ? (
-              <p className="mt-1 text-xs text-error-500">
-                Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer.
-              </p>
-            ) : (
-              descriptionAtLimit && (
-                <p className="mt-1 text-xs text-warning-700">
-                  Maximum {MAX_DESCRIPTION_LENGTH} character limit reached.
-                </p>
-              )
-            )}
+              {formData.overview.length.toLocaleString()} /{" "}
+              {MAX_OVERVIEW_LENGTH.toLocaleString()} chars
+            </span>
           </div>
+          {overviewOverLimit ? (
+            <p className="mt-1 text-xs text-error-500">
+              Overview must be {MAX_OVERVIEW_LENGTH.toLocaleString()} characters
+              or fewer.
+            </p>
+          ) : (
+            overviewAtLimit && (
+              <p className="mt-1 text-xs text-warning-700">
+                Maximum {MAX_OVERVIEW_LENGTH.toLocaleString()} character limit
+                reached.
+              </p>
+            )
+          )}
+        </div>
         </div>
       )}
 
@@ -454,9 +550,12 @@ export default function NoticeCreate({
               htmlFor="notice-expiry-date"
               className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2"
             >
-              <FontAwesomeIcon icon={faCalendarDays} className="w-4 h-4 text-gray-500" />
+              <span className="text-error-500">*</span>
+              <FontAwesomeIcon
+                icon={faCalendarDays}
+                className="w-4 h-4 text-gray-500"
+              />
               <span>Expires At</span>
-              <span className="text-xs font-normal text-gray-400">(Optional)</span>
             </label>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -467,7 +566,9 @@ export default function NoticeCreate({
                   <button
                     key={days}
                     type="button"
-                    onClick={() => setFormData({ ...formData, expiryDate: presetDate })}
+                    onClick={() =>
+                      setFormData({ ...formData, expiryDate: presetDate })
+                    }
                     className="px-2.5 py-1 text-xs font-medium rounded-full border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 transition"
                     style={{
                       borderColor: isActivePreset ? "#465fff" : undefined,
@@ -500,26 +601,30 @@ export default function NoticeCreate({
             onChange={(event) =>
               setFormData({ ...formData, expiryDate: event.target.value })
             }
-            className={`w-full px-3 py-2 text-sm border rounded-lg bg-white text-gray-800 shadow-theme-xs focus:outline-hidden focus:ring-3 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${expiryError ? "border-error-500" : "border-gray-300"
-              }`}
+            className={`w-full px-3 py-2 text-sm border rounded-lg bg-white text-gray-800 shadow-theme-xs focus:outline-hidden focus:ring-3 focus:border-brand-300 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
+              expiryError ? "border-error-500" : "border-gray-300"
+            }`}
           />
 
           {expiryError ? (
             <p className="text-xs text-error-500">{expiryError}</p>
           ) : formData.expiryDate ? (
             <p className="text-xs text-gray-500 flex items-center gap-1.5">
-              <FontAwesomeIcon icon={faClock} className="w-3 h-3 text-gray-400" />
+              <FontAwesomeIcon
+                icon={faClock}
+                className="w-3 h-3 text-gray-400"
+              />
               <span>
                 Expires on{" "}
                 <span className="font-medium text-gray-700">
-                  {formatNoticeDisplayDate(formData.expiryDate)}
+                  {formatNoticeDisplayDate(formData.expiryDate)} at 11:59:59 PM
                 </span>{" "}
                 <span className="text-gray-400">({formData.expiryDate})</span>
               </span>
             </p>
           ) : (
             <p className="text-xs text-gray-400">
-              Leave blank if this notice does not need an expiry date.
+              Select an expiry date for this notice.
             </p>
           )}
         </div>
@@ -590,23 +695,25 @@ export default function NoticeCreate({
               </div>
             ) : (
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-3">
-                <div
-                  className="rounded-lg border border-gray-200 bg-white overflow-hidden flex items-center justify-center"
-                  style={{ maxHeight: "200px" }}
-                >
+                <div className="mx-auto w-fit max-w-full rounded-lg border border-gray-200 bg-white overflow-hidden">
                   <img
                     src={formData.image}
                     alt={formData.imageName || "Banner preview"}
                     style={{
-                      maxHeight: "200px",
-                      width: "100%",
-                      objectFit: "contain",
+                      display: "block",
+                      width: "auto",
+                      height: "auto",
+                      maxWidth: "100%",
+                      maxHeight: "180px",
                     }}
                   />
                 </div>
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2 text-xs text-gray-600">
-                    <FontAwesomeIcon icon={faImage} className="w-4 h-4 text-brand-500" />
+                    <FontAwesomeIcon
+                      icon={faImage}
+                      className="w-4 h-4 text-brand-500"
+                    />
                     <span className="font-medium text-gray-800">
                       {formData.imageName || "Uploaded banner"}
                     </span>
@@ -626,14 +733,15 @@ export default function NoticeCreate({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        setImageError("");
                         setFormData({
                           ...formData,
                           image: "",
                           imageName: "",
                           imageSize: 0,
-                        })
-                      }
+                        });
+                      }}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-error-300 bg-error-50 text-error-600"
                     >
                       <FontAwesomeIcon icon={faTrash} className="w-3 h-3" />
@@ -644,7 +752,9 @@ export default function NoticeCreate({
               </div>
             )}
 
-            {imageError && <p className="text-xs text-error-500">{imageError}</p>}
+            {imageError && (
+              <p className="text-xs text-error-500">{imageError}</p>
+            )}
           </div>
         )}
       </div>
@@ -653,33 +763,26 @@ export default function NoticeCreate({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
         <button
           type="button"
+          disabled={submitting}
           onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium text-gray-700 transition rounded-full border border-gray-300 bg-white hover:bg-gray-50 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+          className="px-4 py-2 text-sm font-medium text-gray-700 transition rounded-full border border-gray-300 bg-white hover:bg-gray-50 shadow-theme-xs disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
         >
           Cancel
         </button>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={draftDisabled}
-            onClick={onSaveDraft}
-            style={{ cursor: draftDisabled ? "not-allowed" : "pointer" }}
-            className="px-4 py-2 text-sm font-medium text-gray-700 transition rounded-full border border-gray-300 bg-white hover:bg-gray-50 shadow-theme-xs disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
-          >
-            Save Draft
-          </button>
-          <button
-            type="button"
-            disabled={publishDisabled}
-            onClick={onPublish}
-            style={{ cursor: publishDisabled ? "not-allowed" : "pointer" }}
-            className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-full transition shadow-sm ${publishDisabled ? "bg-gray-400" : "bg-success-500 hover:bg-success-600"
-              }`}
-          >
-            <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-            <span>{submitting ? "Creating..." : editing ? "Update" : "Create"}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={publishDisabled}
+          onClick={onPublish}
+          style={{ cursor: publishDisabled ? "not-allowed" : "pointer" }}
+          className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white rounded-full transition shadow-sm ${
+            publishDisabled
+              ? "bg-gray-400"
+              : "bg-success-500 hover:bg-success-600"
+          }`}
+        >
+          <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
+          <span>{submitting ? "Creating..." : "Create"}</span>
+        </button>
       </div>
     </div>
   );
