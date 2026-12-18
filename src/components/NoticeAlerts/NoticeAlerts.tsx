@@ -36,6 +36,7 @@ export type NoticeModuleCode =
 export type NoticeTypeFilter = "all" | "text" | "banner";
 export type NoticeLanguageFilter = "all" | NoticeLanguageCode;
 export type NoticeStatusFilter = "all" | "active" | "expired";
+export type NoticeManageAction = "active" | "inactive" | "delete";
 
 export const NOTICE_LANGUAGES: readonly {
   value: NoticeLanguageCode;
@@ -358,7 +359,7 @@ export default function NoticeAlerts() {
   const [notices, setNotices] = useState<NoticeRecord[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState("");
-  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [managingId, setManagingId] = useState<number | null>(null);
   const [resolvedAdminNames, setResolvedAdminNames] = useState<
     Record<string, string>
   >({});
@@ -782,8 +783,17 @@ export default function NoticeAlerts() {
   const hasVisibleContentFieldErrors =
     formData.type === "Text" && Object.keys(contentFieldErrors).length > 0;
 
-  const handleDeleteNotice = async (noticeId: number): Promise<boolean> => {
-    if (deletingId !== null) return false;
+  const handleManageNotice = async (
+    noticeId: number,
+    action: NoticeManageAction
+  ): Promise<boolean> => {
+    if (managingId !== null) return false;
+    const actionVerb =
+      action === "delete"
+        ? "delete"
+        : action === "active"
+          ? "activate"
+          : "deactivate";
 
     const token = getToken();
     if (!token) {
@@ -793,11 +803,11 @@ export default function NoticeAlerts() {
       return false;
     }
 
-    setDeletingId(noticeId);
+    setManagingId(noticeId);
     try {
       const response = await axios.post(
-        `${BASE_URL}/admin/delete_notice_alert`,
-        { notice_id: noticeId },
+        `${BASE_URL}/admin/manage_notice_alert`,
+        { notice_id: noticeId, action },
         {
           headers: {
             Authorization: token,
@@ -813,31 +823,44 @@ export default function NoticeAlerts() {
         responseBody?.error
       ) {
         throw new Error(
-          getApiErrorMessage({ response }, "Failed to deactivate notice alert")
+          getApiErrorMessage(
+            { response },
+            `Failed to ${actionVerb} notice alert`
+          )
         );
       }
 
-      const nextIsActive =
-        responseBody?.is_active != null ? Number(responseBody.is_active) : 0;
+      if (action === "delete") {
+        setNotices((current) =>
+          current.filter((notice) => notice.notice_id !== noticeId)
+        );
+        toastController.success("Notice alert deleted successfully!");
+      } else {
+        const nextIsActive = action === "active" ? 1 : 0;
+        setNotices((current) =>
+          current.map((notice) =>
+            notice.notice_id === noticeId
+              ? { ...notice, is_active: nextIsActive }
+              : notice
+          )
+        );
+        toastController.success(
+          `Notice alert ${action === "active" ? "activated" : "deactivated"} successfully!`
+        );
+      }
 
-      setNotices((current) =>
-        current.map((notice) =>
-          notice.notice_id === noticeId
-            ? { ...notice, is_active: nextIsActive }
-            : notice
-        )
-      );
-
-      toastController.success("Notice alert deactivated successfully!");
       await fetchNotices();
       return true;
     } catch (error) {
       toastController.error(
-        getApiErrorMessage(error, "Failed to deactivate notice alert")
+        getApiErrorMessage(
+          error,
+          `Failed to ${actionVerb} notice alert`
+        )
       );
       return false;
     } finally {
-      setDeletingId(null);
+      setManagingId(null);
     }
   };
 
@@ -856,7 +879,7 @@ export default function NoticeAlerts() {
           notices={notices}
           loading={loadingList}
           error={listError}
-          deletingId={deletingId}
+          managingId={managingId}
           adminNamesById={adminNamesById}
           adminsLoading={Boolean(adminsLoading)}
           resolvingAdminId={resolvingAdminId}
@@ -869,7 +892,7 @@ export default function NoticeAlerts() {
           onStatusFilterChange={setStatusFilter}
           onResetFilters={resetFilters}
           onReload={fetchNotices}
-          onDelete={handleDeleteNotice}
+          onManage={handleManageNotice}
           onEdit={openEdit}
           onCreate={openCreate}
           onBack={() => navigate(-1)}

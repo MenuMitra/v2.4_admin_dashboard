@@ -7,6 +7,8 @@ import {
   faMagnifyingGlass,
   faPenToSquare,
   faRotate,
+  faToggleOff,
+  faToggleOn,
   faTrash,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
@@ -15,6 +17,7 @@ import {
   formatNoticeModulesSummary,
   getNoticeLanguageLabel,
   NOTICE_LANGUAGES,
+  type NoticeManageAction,
   type NoticeLanguageFilter,
   type NoticeRecord,
   type NoticeStatusFilter,
@@ -25,7 +28,7 @@ interface NoticeListProps {
   notices: NoticeRecord[];
   loading: boolean;
   error: string;
-  deletingId: number | null;
+  managingId: number | null;
   adminNamesById: Record<string, string>;
   adminsLoading: boolean;
   resolvingAdminId: string | null;
@@ -38,7 +41,10 @@ interface NoticeListProps {
   onStatusFilterChange: (value: NoticeStatusFilter) => void;
   onResetFilters: () => void;
   onReload: () => void;
-  onDelete: (noticeId: number) => Promise<boolean>;
+  onManage: (
+    noticeId: number,
+    action: NoticeManageAction
+  ) => Promise<boolean>;
   onEdit: (notice: NoticeRecord) => void;
   onCreate: () => void;
   onBack: () => void;
@@ -48,7 +54,7 @@ export default function NoticeList({
   notices,
   loading,
   error,
-  deletingId,
+  managingId,
   adminNamesById,
   adminsLoading,
   resolvingAdminId,
@@ -61,7 +67,7 @@ export default function NoticeList({
   onStatusFilterChange,
   onResetFilters,
   onReload,
-  onDelete,
+  onManage,
   onEdit,
   onCreate,
   onBack,
@@ -149,16 +155,28 @@ export default function NoticeList({
   );
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget || deletingId !== null) return;
+    if (!deleteTarget || managingId !== null) return;
     const targetId = deleteTarget.notice_id;
-    const ok = await onDelete(targetId);
+    const ok = await onManage(targetId, "delete");
     if (ok) {
       setDeleteTarget(null);
       if (viewNotice?.notice_id === targetId) {
-        setViewNotice((current) =>
-          current ? { ...current, is_active: 0 } : null
-        );
+        setViewNotice(null);
       }
+    }
+  };
+
+  const handleToggleNotice = async (notice: NoticeRecord) => {
+    if (managingId !== null) return;
+    const action: NoticeManageAction =
+      notice.is_active === 1 ? "inactive" : "active";
+    const ok = await onManage(notice.notice_id, action);
+    if (ok) {
+      setViewNotice((current) =>
+        current?.notice_id === notice.notice_id
+          ? { ...current, is_active: action === "active" ? 1 : 0 }
+          : current
+      );
     }
   };
 
@@ -355,7 +373,7 @@ export default function NoticeList({
                   {visible.map((notice, index) => {
                     const isBanner = notice.notice_type === "banner";
                     const isActive = notice.is_active === 1;
-                    const isDeleting = deletingId === notice.notice_id;
+                    const isBusy = managingId !== null;
                     return (
                       <tr
                         key={notice.notice_id}
@@ -408,13 +426,14 @@ export default function NoticeList({
                             {isActive ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="min-w-[120px] whitespace-nowrap px-4 py-3">
+                        <td className="min-w-[180px] whitespace-nowrap px-4 py-3">
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
                               title="Edit notice"
+                              disabled={isBusy}
                               onClick={() => onEdit(notice)}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-warning-500 text-white shadow-theme-xs transition hover:bg-warning-600"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-warning-500 text-white shadow-theme-xs transition hover:bg-warning-600 disabled:cursor-not-allowed disabled:opacity-50"
                               aria-label="Edit notice"
                             >
                               <FontAwesomeIcon icon={faPenToSquare} className="h-4 w-4" />
@@ -422,8 +441,9 @@ export default function NoticeList({
                             <button
                               type="button"
                               title="View notice"
+                              disabled={isBusy}
                               onClick={() => setViewNotice(notice)}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-brand-500 text-white shadow-theme-xs transition hover:bg-brand-600"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-brand-500 text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
                               aria-label="View notice"
                             >
                               <FontAwesomeIcon icon={faEye} className="h-4 w-4" />
@@ -431,18 +451,31 @@ export default function NoticeList({
                             <button
                               type="button"
                               title={
-                                isActive
-                                  ? "Deactivate notice"
-                                  : "Already inactive"
+                                isActive ? "Deactivate notice" : "Activate notice"
                               }
-                              disabled={!isActive || isDeleting}
-                              onClick={() => setDeleteTarget(notice)}
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl text-white shadow-theme-xs transition ${
-                                !isActive || isDeleting
-                                  ? "bg-gray-300 cursor-not-allowed"
-                                  : "bg-error-500 hover:bg-error-600"
+                              disabled={isBusy}
+                              onClick={() => handleToggleNotice(notice)}
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl text-white shadow-theme-xs transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                isActive
+                                  ? "bg-success-500 hover:bg-success-600"
+                                  : "bg-gray-400 hover:bg-gray-500"
                               }`}
-                              aria-label="Deactivate notice"
+                              aria-label={
+                                isActive ? "Deactivate notice" : "Activate notice"
+                              }
+                            >
+                              <FontAwesomeIcon
+                                icon={isActive ? faToggleOn : faToggleOff}
+                                className="h-4 w-4"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              title="Delete notice"
+                              disabled={isBusy}
+                              onClick={() => setDeleteTarget(notice)}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-error-500 text-white shadow-theme-xs transition hover:bg-error-600 disabled:cursor-not-allowed disabled:opacity-50"
+                              aria-label="Delete notice"
                             >
                               <FontAwesomeIcon icon={faTrash} className="h-4 w-4" />
                             </button>
@@ -813,18 +846,22 @@ export default function NoticeList({
 
             {/* Modal Footer */}
             <div className="flex items-center justify-end gap-2 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
-              {viewNotice.is_active === 1 && (
-                <button
-                  type="button"
-                  disabled={deletingId === viewNotice.notice_id}
-                  onClick={() => setDeleteTarget(viewNotice)}
-                  className="px-5 py-2 text-sm font-medium text-white transition rounded-full bg-error-500 hover:bg-error-600 disabled:opacity-50 shadow-theme-xs"
-                >
-                  {deletingId === viewNotice.notice_id
-                    ? "Deactivating..."
-                    : "Deactivate"}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={managingId !== null}
+                onClick={() => handleToggleNotice(viewNotice)}
+                className={`px-5 py-2 text-sm font-medium text-white transition rounded-full shadow-theme-xs disabled:opacity-50 ${
+                  viewNotice.is_active === 1
+                    ? "bg-success-500 hover:bg-success-600"
+                    : "bg-gray-400 hover:bg-gray-500"
+                }`}
+              >
+                {managingId === viewNotice.notice_id
+                  ? "Updating..."
+                  : viewNotice.is_active === 1
+                    ? "Deactivate"
+                    : "Activate"}
+              </button>
               <button
                 type="button"
                 onClick={() => setViewNotice(null)}
@@ -840,16 +877,16 @@ export default function NoticeList({
       <DeleteConfirmModal
         isOpen={Boolean(deleteTarget)}
         onClose={() => {
-          if (deletingId === null) setDeleteTarget(null);
+          if (managingId === null) setDeleteTarget(null);
         }}
         onDelete={handleConfirmDelete}
-        title="Deactivate Notice Alert"
+        title="Delete Notice Alert"
         message={
           deleteTarget
-            ? `Are you sure you want to deactivate "${deleteTarget.title}"? Apps will stop showing this notice immediately.`
+            ? `Are you sure you want to permanently delete "${deleteTarget.title}"?`
             : ""
         }
-        confirmLabel={deletingId !== null ? "Deactivating..." : "Deactivate"}
+        confirmLabel={managingId !== null ? "Deleting..." : "Delete"}
       />
     </>
   );
