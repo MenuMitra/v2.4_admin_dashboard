@@ -32,9 +32,11 @@ interface NoticeCreateProps {
   isEditing: boolean;
 }
 
-const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const ALLOWED_IMAGE_EXT_RE = /\.(png|jpe?g|webp)$/i;
+const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const ALLOWED_IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif)$/i;
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
+const MIN_BANNER_HEIGHT = 100;
+const MAX_BANNER_HEIGHT = 150;
 export const MAX_TITLE_LENGTH = 120;
 export const MAX_DESCRIPTION_LENGTH = 60000;
 export const MAX_OVERVIEW_LENGTH = 60000;
@@ -79,7 +81,7 @@ function normalizeImageDataUrl(dataUrl: string, file: File): string {
   if (dataUrl.startsWith("data:image/jpg;")) {
     return dataUrl.replace("data:image/jpg;", "data:image/jpeg;");
   }
-  if (/^data:image\/(png|jpeg|webp);base64,/i.test(dataUrl)) {
+  if (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(dataUrl)) {
     return dataUrl;
   }
   const base64Marker = ";base64,";
@@ -92,7 +94,9 @@ function normalizeImageDataUrl(dataUrl: string, file: File): string {
       ? "image/png"
       : ext === "webp"
         ? "image/webp"
-        : "image/jpeg";
+        : ext === "gif"
+          ? "image/gif"
+          : "image/jpeg";
   return `data:${mime};base64,${dataUrl.slice(markerIdx + base64Marker.length)}`;
 }
 
@@ -205,7 +209,7 @@ export default function NoticeCreate({
       (!file.type && ALLOWED_IMAGE_EXT_RE.test(file.name));
 
     if (!isAllowedType) {
-      setImageError("Upload a PNG, JPG, or WebP image.");
+      setImageError("Upload a PNG, JPG, WebP, or GIF image.");
       return;
     }
 
@@ -222,13 +226,31 @@ export default function NoticeCreate({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setFormData({
-          ...formData,
-          image: normalizeImageDataUrl(reader.result, file),
-          imageName: file.name,
-          imageSize: file.size,
-        });
-        setImageError("");
+        const dataUrl = reader.result;
+        const image = new Image();
+        image.onload = () => {
+          if (
+            image.naturalHeight < MIN_BANNER_HEIGHT ||
+            image.naturalHeight > MAX_BANNER_HEIGHT
+          ) {
+            setImageError(
+              "Banner image height must be between 100 and 150 pixels."
+            );
+            return;
+          }
+
+          setFormData({
+            ...formData,
+            image: normalizeImageDataUrl(dataUrl, file),
+            imageName: file.name,
+            imageSize: file.size,
+          });
+          setImageError("");
+        };
+        image.onerror = () => {
+          setImageError("Selected file is not a valid image.");
+        };
+        image.src = dataUrl;
       }
     };
     reader.onerror = () => {
@@ -685,7 +707,7 @@ export default function NoticeCreate({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/png,image/jpeg,image/webp,image/gif"
               onChange={(event) => {
                 processImageFile(event.target.files?.[0]);
                 event.target.value = "";
@@ -736,21 +758,20 @@ export default function NoticeCreate({
                   Click to upload or drag &amp; drop a banner image
                 </p>
                 <p className="text-xs text-gray-400 mt-1">
-                  PNG, JPG, or WebP (max 2 MB) · 1200 × 600 recommended
+                  PNG, JPG, WebP, or GIF (max 2 MB) · height 100–150 px
                 </p>
               </div>
             ) : (
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-3">
-                <div className="mx-auto w-fit max-w-full rounded-lg border border-gray-200 bg-white overflow-hidden">
+                <div className="w-full rounded-lg border border-gray-200 bg-white overflow-hidden">
                   <img
                     src={formData.image}
                     alt={formData.imageName || "Banner preview"}
                     style={{
                       display: "block",
-                      width: "auto",
-                      height: "auto",
-                      maxWidth: "100%",
-                      maxHeight: "180px",
+                      width: "100%",
+                      height: "clamp(100px, 20vw, 150px)",
+                      objectFit: "cover",
                     }}
                   />
                 </div>
