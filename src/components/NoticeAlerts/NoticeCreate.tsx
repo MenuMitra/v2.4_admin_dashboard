@@ -32,7 +32,12 @@ interface NoticeCreateProps {
   isEditing: boolean;
 }
 
-const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const ALLOWED_IMAGE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+];
 const ALLOWED_IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif)$/i;
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024;
 const MIN_BANNER_HEIGHT = 100;
@@ -138,6 +143,7 @@ export default function NoticeCreate({
       ...formData,
       type,
       image: type === "Text" ? "" : formData.image,
+      imagePreview: type === "Text" ? "" : formData.imagePreview,
       imageName: type === "Text" ? "" : formData.imageName,
       imageSize: type === "Text" ? 0 : formData.imageSize,
     });
@@ -206,7 +212,7 @@ export default function NoticeCreate({
       file.type === "image/jpg" ? "image/jpeg" : file.type;
     const isAllowedType =
       ALLOWED_IMAGE_TYPES.includes(normalizedType) ||
-      (!file.type && ALLOWED_IMAGE_EXT_RE.test(file.name));
+      ALLOWED_IMAGE_EXT_RE.test(file.name);
 
     if (!isAllowedType) {
       setImageError("Upload a PNG, JPG, WebP, or GIF image.");
@@ -242,6 +248,7 @@ export default function NoticeCreate({
           setFormData({
             ...formData,
             image: normalizeImageDataUrl(dataUrl, file),
+            imagePreview: URL.createObjectURL(file),
             imageName: file.name,
             imageSize: file.size,
           });
@@ -765,7 +772,7 @@ export default function NoticeCreate({
               <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 space-y-3">
                 <div className="w-full rounded-lg border border-gray-200 bg-white overflow-hidden">
                   <img
-                    src={formData.image}
+                    src={formData.imagePreview || formData.image}
                     alt={formData.imageName || "Banner preview"}
                     style={{
                       display: "block",
@@ -805,6 +812,7 @@ export default function NoticeCreate({
                         setFormData({
                           ...formData,
                           image: "",
+                          imagePreview: "",
                           imageName: "",
                           imageSize: 0,
                         });

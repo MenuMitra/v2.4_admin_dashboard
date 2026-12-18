@@ -77,7 +77,7 @@ export default function NoticeOverview({ formData }: NoticeOverviewProps) {
           (formData.image ? (
             <div className="mx-auto w-fit max-w-full rounded-lg overflow-hidden border border-gray-200 bg-white">
               <img
-                src={formData.image}
+                src={formData.imagePreview || formData.image}
                 alt="Notice banner preview"
                 style={{
                   display: "block",

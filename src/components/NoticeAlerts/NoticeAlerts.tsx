@@ -93,6 +93,7 @@ export interface NoticeFormData {
   expiryDate: string;
   modules: NoticeModuleCode[];
   image: string;
+  imagePreview?: string;
   imageName: string;
   imageSize?: number;
 }
@@ -137,6 +138,7 @@ const emptyFormData = (): NoticeFormData => ({
   expiryDate: "",
   modules: [],
   image: "",
+  imagePreview: "",
   imageName: "",
   imageSize: 0,
 });
@@ -373,6 +375,13 @@ export default function NoticeAlerts() {
   const resolvingAdminIdsRef = useRef<Set<string>>(new Set());
   const failedAdminIdsRef = useRef<Set<string>>(new Set());
 
+  useEffect(() => {
+    const previewUrl = formData.imagePreview;
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [formData.imagePreview]);
+
   const adminNamesById = useMemo(() => {
     const map: Record<string, string> = { ...resolvedAdminNames };
 
@@ -604,6 +613,7 @@ export default function NoticeAlerts() {
             NOTICE_MODULES.some((item) => item.value === module)
         ),
       image: notice.image ?? "",
+      imagePreview: "",
       imageName: notice.image ? "Existing banner image" : "",
       imageSize: 0,
     });
