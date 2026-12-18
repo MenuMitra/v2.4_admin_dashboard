@@ -263,6 +263,7 @@ const buildUpdateNoticePayload = (
     ? {
         description: data.description.trim(),
         overview: data.overview.trim(),
+        image: null,
       }
     : { image: data.image }),
 });
