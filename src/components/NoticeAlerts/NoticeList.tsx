@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBullhorn,
+  faEye,
   faImage,
   faMagnifyingGlass,
+  faPenToSquare,
   faRotate,
+  faTrash,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import DeleteConfirmModal from "../common/DeleteConfirmModal/DeleteConfirmModal";
@@ -36,6 +39,7 @@ interface NoticeListProps {
   onResetFilters: () => void;
   onReload: () => void;
   onDelete: (noticeId: number) => Promise<boolean>;
+  onEdit: (notice: NoticeRecord) => void;
   onCreate: () => void;
   onBack: () => void;
 }
@@ -58,6 +62,7 @@ export default function NoticeList({
   onResetFilters,
   onReload,
   onDelete,
+  onEdit,
   onCreate,
   onBack,
 }: NoticeListProps) {
@@ -403,16 +408,25 @@ export default function NoticeList({
                             {isActive ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
+                        <td className="min-w-[120px] whitespace-nowrap px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              title="Edit notice"
+                              onClick={() => onEdit(notice)}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-warning-500 text-white shadow-theme-xs transition hover:bg-warning-600"
+                              aria-label="Edit notice"
+                            >
+                              <FontAwesomeIcon icon={faPenToSquare} className="h-4 w-4" />
+                            </button>
                             <button
                               type="button"
                               title="View notice"
                               onClick={() => setViewNotice(notice)}
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-500 text-white shadow-theme-xs hover:bg-brand-600"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl bg-brand-500 text-white shadow-theme-xs transition hover:bg-brand-600"
                               aria-label="View notice"
                             >
-                              <i className="ri-eye-line" />
+                              <FontAwesomeIcon icon={faEye} className="h-4 w-4" />
                             </button>
                             <button
                               type="button"
@@ -423,14 +437,14 @@ export default function NoticeList({
                               }
                               disabled={!isActive || isDeleting}
                               onClick={() => setDeleteTarget(notice)}
-                              className={`flex h-8 w-8 items-center justify-center rounded-full text-white shadow-theme-xs transition ${
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-3xl text-white shadow-theme-xs transition ${
                                 !isActive || isDeleting
                                   ? "bg-gray-300 cursor-not-allowed"
                                   : "bg-error-500 hover:bg-error-600"
                               }`}
                               aria-label="Deactivate notice"
                             >
-                              <i className="ri-delete-bin-line" />
+                              <FontAwesomeIcon icon={faTrash} className="h-4 w-4" />
                             </button>
                           </div>
                         </td>

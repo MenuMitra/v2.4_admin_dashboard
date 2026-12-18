@@ -15,6 +15,7 @@ import {
   NOTICE_LANGUAGES,
   NOTICE_MODULES,
   type NoticeFormData,
+  type NoticeLanguageContent,
   type NoticeLanguageCode,
   type NoticeModuleCode,
   type NoticeType,
@@ -23,10 +24,12 @@ import {
 interface NoticeCreateProps {
   formData: NoticeFormData;
   setFormData: (data: NoticeFormData) => void;
+  contentErrors: Partial<Record<keyof NoticeLanguageContent, string>>;
   onCancel: () => void;
   onPublish: () => void;
   submitting: boolean;
   canPublish: boolean;
+  isEditing: boolean;
 }
 
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -96,10 +99,12 @@ function normalizeImageDataUrl(dataUrl: string, file: File): string {
 export default function NoticeCreate({
   formData,
   setFormData,
+  contentErrors,
   onCancel,
   onPublish,
   submitting,
   canPublish,
+  isEditing,
 }: NoticeCreateProps) {
   const [imageError, setImageError] = useState("");
   const [isDraggingImage, setIsDraggingImage] = useState(false);
@@ -135,9 +140,28 @@ export default function NoticeCreate({
   };
 
   const setLanguage = (language: NoticeLanguageCode) => {
+    const content = formData.translations[language];
     setFormData({
       ...formData,
       language,
+      ...content,
+    });
+  };
+
+  const setLanguageContent = (
+    field: keyof NoticeLanguageContent,
+    value: string
+  ) => {
+    setFormData({
+      ...formData,
+      [field]: value,
+      translations: {
+        ...formData.translations,
+        [formData.language]: {
+          ...formData.translations[formData.language],
+          [field]: value,
+        },
+      },
     });
   };
 
@@ -403,15 +427,21 @@ export default function NoticeCreate({
             id="notice-title"
             type="text"
             value={formData.title}
-            onChange={(event) =>
-              setFormData({ ...formData, title: event.target.value })
-            }
+            onChange={(event) => setLanguageContent("title", event.target.value)}
+            aria-invalid={Boolean(contentErrors.title) || titleOverLimit}
             maxLength={MAX_TITLE_LENGTH}
             placeholder={`Enter ${activeLanguageLabel} title (e.g. New menu pricing live)`}
             className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
-              titleOverLimit ? "border-error-500" : "border-gray-300"
+              titleOverLimit || contentErrors.title
+                ? "border-error-500"
+                : "border-gray-300"
             }`}
           />
+          {contentErrors.title && (
+            <p className="mt-1 text-xs text-error-600" role="alert">
+              {contentErrors.title}
+            </p>
+          )}
           <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
             <span>Required title (max {MAX_TITLE_LENGTH} characters).</span>
             <span className={titleOverLimit ? "text-error-500 font-medium" : ""}>
@@ -439,16 +469,24 @@ export default function NoticeCreate({
             id="notice-description"
             value={formData.description}
             onChange={(event) =>
-              setFormData({ ...formData, description: event.target.value })
+              setLanguageContent("description", event.target.value)
             }
+            aria-invalid={Boolean(contentErrors.description)}
             maxLength={MAX_DESCRIPTION_LENGTH}
             rows={4}
             style={{ height: "auto", minHeight: "100px" }}
             placeholder={`Enter ${activeLanguageLabel} description shown on open`}
             className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
-              descriptionOverLimit ? "border-error-500" : "border-gray-300"
+              descriptionOverLimit || contentErrors.description
+                ? "border-error-500"
+                : "border-gray-300"
             }`}
           />
+          {contentErrors.description && (
+            <p className="mt-1 text-xs text-error-600" role="alert">
+              {contentErrors.description}
+            </p>
+          )}
           <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
             <span>
               Long text shown when opened (max{" "}
@@ -496,16 +534,24 @@ export default function NoticeCreate({
             id="notice-overview"
             value={formData.overview}
             onChange={(event) =>
-              setFormData({ ...formData, overview: event.target.value })
+              setLanguageContent("overview", event.target.value)
             }
+            aria-invalid={Boolean(contentErrors.overview)}
             maxLength={MAX_OVERVIEW_LENGTH}
             rows={3}
             style={{ height: "auto", minHeight: "88px" }}
             placeholder={`Enter ${activeLanguageLabel} changelog or summary points (optional)`}
             className={`w-full px-3 py-2.5 text-sm border rounded-lg shadow-theme-xs bg-white text-gray-800 placeholder:text-gray-400 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 focus:border-brand-300 dark:border-gray-700 dark:bg-gray-800 dark:text-white/90 ${
-              overviewOverLimit ? "border-error-500" : "border-gray-300"
+              overviewOverLimit || contentErrors.overview
+                ? "border-error-500"
+                : "border-gray-300"
             }`}
           />
+          {contentErrors.overview && (
+            <p className="mt-1 text-xs text-error-600" role="alert">
+              {contentErrors.overview}
+            </p>
+          )}
           <div className="flex items-center justify-between mt-1.5 text-xs text-gray-400">
             <span>
               Optional changelog view (max{" "}
@@ -780,8 +826,19 @@ export default function NoticeCreate({
               : "bg-success-500 hover:bg-success-600"
           }`}
         >
-          <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-          <span>{submitting ? "Creating..." : "Create"}</span>
+          <FontAwesomeIcon
+            icon={isEditing ? faCheck : faPlus}
+            className="w-4 h-4"
+          />
+          <span>
+            {submitting
+              ? isEditing
+                ? "Updating..."
+                : "Creating..."
+              : isEditing
+                ? "Update"
+                : "Create"}
+          </span>
         </button>
       </div>
     </div>

@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChevronLeft, faPlus } from "@fortawesome/free-solid-svg-icons";
+import {
+  faChevronLeft,
+  faPenToSquare,
+  faPlus,
+} from "@fortawesome/free-solid-svg-icons";
 import Breadcrumb from "../Breadcrumb";
 import { API_CONFIG } from "../../config/appConfig";
 import { useAdmin } from "../../hooks/useAdmin";
@@ -73,12 +77,19 @@ export interface NoticeRecord {
   created_on: string;
 }
 
+export interface NoticeLanguageContent {
+  title: string;
+  description: string;
+  overview: string;
+}
+
 export interface NoticeFormData {
   type: NoticeType;
   language: NoticeLanguageCode;
   title: string;
   description: string;
   overview: string;
+  translations: Record<NoticeLanguageCode, NoticeLanguageContent>;
   expiryDate: string;
   modules: NoticeModuleCode[];
   image: string;
@@ -86,12 +97,43 @@ export interface NoticeFormData {
   imageSize?: number;
 }
 
+const emptyNoticeLanguageContent = (): NoticeLanguageContent => ({
+  title: "",
+  description: "",
+  overview: "",
+});
+
+const emptyNoticeTranslations = (): Record<
+  NoticeLanguageCode,
+  NoticeLanguageContent
+> => ({
+  en: emptyNoticeLanguageContent(),
+  hi: emptyNoticeLanguageContent(),
+  mr: emptyNoticeLanguageContent(),
+});
+
+const getContentFieldErrors = (
+  message: string
+): Partial<Record<keyof NoticeLanguageContent, string>> => {
+  const errors: Partial<Record<keyof NoticeLanguageContent, string>> = {};
+  const normalizedMessage = message.toLowerCase();
+
+  (["title", "description", "overview"] as const).forEach((field) => {
+    if (new RegExp(`\\b${field}\\b`, "i").test(normalizedMessage)) {
+      errors[field] = message;
+    }
+  });
+
+  return errors;
+};
+
 const emptyFormData = (): NoticeFormData => ({
   type: "Banner",
   language: "en",
   title: "",
   description: "",
   overview: "",
+  translations: emptyNoticeTranslations(),
   expiryDate: "",
   modules: [],
   image: "",
@@ -209,6 +251,32 @@ const buildCreateNoticePayload = (data: NoticeFormData) => {
   return payload;
 };
 
+const buildUpdateNoticePayload = (
+  data: NoticeFormData,
+  noticeId: number
+) => ({
+  ...buildCreateNoticePayload(data),
+  notice_id: noticeId,
+  ...(data.type === "Text"
+    ? {
+        description: data.description.trim(),
+        overview: data.overview.trim(),
+      }
+    : { image: data.image }),
+});
+
+const getNoticeExpiryDate = (expiresAt: string | null): string => {
+  if (!expiresAt) return "";
+  const datePrefix = expiresAt.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (datePrefix) return datePrefix;
+  const parsedDate = new Date(expiresAt);
+  if (Number.isNaN(parsedDate.getTime())) return "";
+  const year = parsedDate.getFullYear();
+  const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+  const day = String(parsedDate.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 const normalizeNoticeResponse = (
   raw: Record<string, unknown>,
   fallback?: Partial<NoticeRecord>
@@ -298,6 +366,8 @@ export default function NoticeAlerts() {
   const [statusFilter, setStatusFilter] = useState<NoticeStatusFilter>("all");
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<NoticeFormData>(emptyFormData);
+  const [editingNotice, setEditingNotice] = useState<NoticeRecord | null>(null);
+  const [submitError, setSubmitError] = useState("");
 
   const fetchRequestIdRef = useRef(0);
   const resolvingAdminIdsRef = useRef<Set<string>>(new Set());
@@ -500,10 +570,43 @@ export default function NoticeAlerts() {
   const resetForm = () => {
     setSubmitting(false);
     setFormData(emptyFormData());
+    setEditingNotice(null);
+    setSubmitError("");
   };
 
   const openCreate = () => {
     resetForm();
+    setSearchParams({ view: "create" });
+  };
+
+  const openEdit = (notice: NoticeRecord) => {
+    setSubmitError("");
+    const title = notice.title === "Banner Image" ? "" : notice.title;
+    const description = notice.description ?? "";
+    const overview = notice.overview ?? "";
+    const translations = emptyNoticeTranslations();
+    translations[notice.language] = { title, description, overview };
+
+    setEditingNotice(notice);
+    setFormData({
+      type: notice.notice_type === "banner" ? "Banner" : "Text",
+      language: notice.language,
+      title,
+      description,
+      overview,
+      translations,
+      expiryDate: getNoticeExpiryDate(notice.expires_at),
+      modules: notice.modules
+        .map((module) => normalizeModuleCode(module))
+        .filter(
+          (module): module is NoticeModuleCode =>
+            module === "all" ||
+            NOTICE_MODULES.some((item) => item.value === module)
+        ),
+      image: notice.image ?? "",
+      imageName: notice.image ? "Existing banner image" : "",
+      imageSize: 0,
+    });
     setSearchParams({ view: "create" });
   };
 
@@ -540,23 +643,26 @@ export default function NoticeAlerts() {
       : hasValidTitle && hasValidDescription && hasValidOverview);
   const createButtonDisabled = submitting || !canPublish || hasInvalidExpiry;
 
-  const handleCreateNotice = async () => {
+  const handleSaveNotice = async () => {
     if (submitting || !canPublish || hasInvalidExpiry) return;
 
+    setSubmitError("");
     const token = getToken();
     if (!token) {
-      toastController.error(
-        "Authentication token not found. Please log in again."
-      );
+      setSubmitError("Authentication token not found. Please log in again.");
       return;
     }
 
-    const payload = buildCreateNoticePayload(formData);
+    const payload = editingNotice
+      ? buildUpdateNoticePayload(formData, editingNotice.notice_id)
+      : buildCreateNoticePayload(formData);
     setSubmitting(true);
 
     try {
       const response = await axios.post(
-        `${BASE_URL}/admin/create_notice_alert`,
+        `${BASE_URL}/admin/${
+          editingNotice ? "update_notice_alert" : "create_notice_alert"
+        }`,
         payload,
         {
           headers: {
@@ -573,8 +679,41 @@ export default function NoticeAlerts() {
         responseBody?.error
       ) {
         throw new Error(
-          getApiErrorMessage({ response }, "Failed to create notice alert")
+          getApiErrorMessage(
+            { response },
+            `Failed to ${editingNotice ? "update" : "create"} notice alert`
+          )
         );
+      }
+
+      if (editingNotice) {
+        const isBanner = formData.type === "Banner";
+        const updatedNotice: NoticeRecord = {
+          ...editingNotice,
+          notice_type: isBanner ? "banner" : "text",
+          title: isBanner ? "Banner Image" : formData.title.trim(),
+          description: isBanner ? null : formData.description.trim() || null,
+          overview: isBanner ? null : formData.overview.trim() || null,
+          language: isBanner ? "en" : formData.language,
+          modules: formData.modules.includes("all")
+            ? ["all"]
+            : formData.modules.filter((module) => module !== "all"),
+          image: isBanner ? formData.image || null : null,
+          expires_at: formData.expiryDate,
+        };
+        setNotices((current) =>
+          current.map((notice) =>
+            notice.notice_id === updatedNotice.notice_id
+              ? updatedNotice
+              : notice
+          )
+        );
+        toastController.success("Notice alert updated successfully!");
+        resetForm();
+        resetFilters();
+        setSearchParams({});
+        await fetchNotices();
+        return;
       }
 
       const rawNotice =
@@ -613,13 +752,24 @@ export default function NoticeAlerts() {
       resetFilters();
       setSearchParams({});
     } catch (error) {
-      toastController.error(
-        getApiErrorMessage(error, "Failed to create notice alert")
+      setSubmitError(
+        getApiErrorMessage(
+          error,
+          `Failed to ${editingNotice ? "update" : "create"} notice alert`
+        )
       );
     } finally {
       setSubmitting(false);
     }
   };
+
+  const updateFormData = (data: NoticeFormData) => {
+    setFormData(data);
+    setSubmitError("");
+  };
+  const contentFieldErrors = getContentFieldErrors(submitError);
+  const hasVisibleContentFieldErrors =
+    formData.type === "Text" && Object.keys(contentFieldErrors).length > 0;
 
   const handleDeleteNotice = async (noticeId: number): Promise<boolean> => {
     if (deletingId !== null) return false;
@@ -709,6 +859,7 @@ export default function NoticeAlerts() {
           onResetFilters={resetFilters}
           onReload={fetchNotices}
           onDelete={handleDeleteNotice}
+          onEdit={openEdit}
           onCreate={openCreate}
           onBack={() => navigate(-1)}
         />
@@ -727,13 +878,13 @@ export default function NoticeAlerts() {
               </button>
 
               <h1 className="text-xl font-semibold text-gray-800 dark:text-white/90">
-                Create Notice
+                {editingNotice ? "Edit Notice" : "Create Notice"}
               </h1>
 
               <button
                 type="button"
                 disabled={createButtonDisabled}
-                onClick={handleCreateNotice}
+                onClick={handleSaveNotice}
                 style={{
                   cursor: createButtonDisabled ? "not-allowed" : "pointer",
                 }}
@@ -743,22 +894,49 @@ export default function NoticeAlerts() {
                     : "bg-success-500 hover:bg-success-600"
                 }`}
               >
-                <FontAwesomeIcon icon={faPlus} className="w-4 h-4" />
-                <span>{submitting ? "Creating..." : "Create"}</span>
+                <FontAwesomeIcon
+                  icon={editingNotice ? faPenToSquare : faPlus}
+                  className="w-4 h-4"
+                />
+                <span>
+                  {submitting
+                    ? editingNotice
+                      ? "Updating..."
+                      : "Creating..."
+                    : editingNotice
+                      ? "Update"
+                      : "Create"}
+                </span>
               </button>
             </div>
           </div>
 
           <div className="p-6">
+            {submitError && !hasVisibleContentFieldErrors && (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="mb-5 rounded-lg border border-error-300 bg-error-50 px-4 py-3 text-sm text-error-700"
+              >
+                <p className="font-semibold">
+                  Failed to {editingNotice ? "update" : "create"} notice alert
+                </p>
+                <p className="mt-1 whitespace-pre-wrap break-words">
+                  {submitError}
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
               <div className="col-span-12 xl:col-span-7 space-y-6">
                 <NoticeCreate
                   formData={formData}
-                  setFormData={setFormData}
+                  setFormData={updateFormData}
+                  contentErrors={contentFieldErrors}
                   onCancel={closeCreate}
-                  onPublish={handleCreateNotice}
+                  onPublish={handleSaveNotice}
                   submitting={submitting}
                   canPublish={canPublish}
+                  isEditing={Boolean(editingNotice)}
                 />
               </div>
 
